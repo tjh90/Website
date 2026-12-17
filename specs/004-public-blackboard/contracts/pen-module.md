@@ -1,7 +1,8 @@
 # Contract: Drawing Module
 
-Java in `pen/`, compiled to `/static/pen/pen.js` and started by `/static/pen/start.js`. Loaded only for
-editors. It makes no decisions about the board: the server validates everything.
+Java in `blackboard-pen/`, compiled to `/static/blackboard-pen/pen.js` and started by
+`/static/blackboard-pen/start.js`. Loaded only for editors. It makes no decisions about the board: the
+server validates everything.
 
 ## On start
 
@@ -10,9 +11,9 @@ not keep references to page elements between gestures.
 
 ## Reads
 
-- `input[name=tool]:checked` inside `#tools`: `draw`, `text` or `move`. Anything else is ignored.
 - `input[name=colour]:checked` inside `#tools`.
-- Primary pointer events that start on `#pen-layer`, listened for on `document`.
+- Primary pointer events that start on `#pen-layer`, listened for on `document`. CSS lets
+  that layer take the pointer only while Draw is chosen, so the module does not need to know about tools.
 
 ## Draw
 
@@ -25,20 +26,15 @@ not keep references to page elements between gestures.
 
 | Response | Action |
 |---|---|
-| `201` | Give the line the id `item-{id}`, move it into `#board-items`, send the next. The next poll replaces it with the server's version. |
-| Any other status | Show the response text in `#board-status`. Keep the stroke in the overlay, marked as not saved. |
-| No response | As above, with "Couldn't reach the site. Your drawing isn't saved." |
+| `201` | Give the line the id `item-{id}`, move it into `#board-items`, send the next. Once none are waiting, send `refresh` to `#board-poller`, so that the server's version, which can be erased, replaces it at once. If earlier strokes had failed, say "Your drawing is saved." once none are left. |
+| Any other `4xx` | Show the response text in `#board-status`. Keep the stroke in the overlay, marked as not saved. |
+| No response, or a `5xx` | As above, with "Couldn't reach the site. Your drawing isn't saved." |
 
 Unsaved strokes are sent again, in order, when the next stroke is finished. A stroke refused with `422` is
 removed after its message, since sending it again cannot succeed.
 
-## Text and Move
-
-A tap places a marker on `#pen-layer` and fills in "Across" and "Down" in `#add-text` (Text) or the form in
-`#edit-panel` (Move). It never submits the form.
-
 ## Must not
 
 - use `@JSBody`, `eval` or cookies, or store anything in the browser
-- change forms other than the two position fields
+- erase anything or change the toolbar
 - send anything except strokes

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from website.app import SECURITY_HEADERS
 
-_PATHS = ["/", "/about", "/healthz", "/static/css/site.css", "/does-not-exist"]
+_PATHS = ["/", "/about", "/blackboard", "/healthz", "/static/css/site.css", "/does-not-exist"]
 
 
 @pytest.mark.parametrize("path", _PATHS)
@@ -21,7 +21,7 @@ def test_security_headers_present(client: TestClient, path: str) -> None:
 @pytest.mark.parametrize("htmx", [False, True], ids=["full-load", "htmx"])
 @pytest.mark.parametrize("path", _PATHS)
 def test_no_cookies_are_set(client: TestClient, path: str, *, htmx: bool) -> None:
-    """The site never sets cookies, for full loads or htmx requests (FR-016)."""
+    """Visitors who do not sign in never get cookies (FR-016; feature 004 SC-010)."""
     headers = {"HX-Request": "true"} if htmx else {}
     assert "set-cookie" not in client.get(path, headers=headers).headers
 

@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% set page_title = "About" %}
 {% set current_page = "about" %}
+{# Licence files on this site are plain text, so in-place navigation must leave them alone. #}
+{% macro licence_link(url, text) -%}
+<a href="{{ url }}" {% if url.startswith("/") %}hx-boost="false"{% else %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ text }}</a>
+{%- endmacro %}
 {% block content %}
 <section aria-labelledby="source-heading">
   <h2 id="source-heading">Source code</h2>
@@ -16,13 +20,17 @@
   <h2 id="cookies-heading">Cookies</h2>
   <p>{{ cookie_statement }}</p>
 </section>
+<section aria-labelledby="blackboard-heading">
+  <h2 id="blackboard-heading">Blackboard</h2>
+  <p>{{ blackboard_statement }}</p>
+</section>
 <section aria-labelledby="credits-heading">
   <h2 id="credits-heading">Credits</h2>
   <ul>
     {% for credit in credits %}
     {% if credit.licence_url %}
     <li>{% if credit.work_url %}<a href="{{ credit.work_url }}" target="_blank" rel="noopener noreferrer">{{ credit.work }}</a>{% else %}{{ credit.work }}{% endif %}
-      by {{ credit.author }}, licensed under <a href="{{ credit.licence_url }}" target="_blank" rel="noopener noreferrer">{{ credit.licence }}</a>.</li>
+      by {{ credit.author }}, licensed under {{ licence_link(credit.licence_url, credit.licence) }}{% if credit.notice_url %} ({{ licence_link(credit.notice_url, "notice") }}){% endif %}.</li>
     {% else %}
     <li>{{ credit.author }}, {% if credit.work_url %}<a href="{{ credit.work_url }}" target="_blank" rel="noopener noreferrer">{{ credit.work }}</a>{% else %}{{ credit.work }}{% endif %}, {{ credit.licence | lower }}.</li>
     {% endif %}

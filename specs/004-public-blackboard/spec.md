@@ -21,35 +21,30 @@
   Everyone else can view the board.
 - Q: Where is the Java compiled? → A: In a separate Maven step run on the owner's machine, not in a
   Docker build stage.
+- Q (after the owner tried the finished page): Should typing text, and moving, recolouring and rewording
+  items, stay? → A: No. The only tools are Draw and Erase, plus "Erase everything". Text may return as a
+  separate feature. The tools use icons without visible labels, and the toolbar never changes size: visitors
+  see it with everything but signing in disabled.
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Type a message on the shared board (Priority: P1)
+### User Story 1 - See the shared board (Priority: P1)
 
-An editor opens the Blackboard page, sees what other people have left there, picks a spot, types a
-short message and adds it. It appears in white on the black board, and everyone who opens the page
-afterwards sees it too.
+Anyone opens the Blackboard page and sees what others have drawn. While the page is open, new drawings
+appear and erased ones disappear on their own.
 
-**Why this priority**: It is the smallest version that is a public blackboard: shared, lasting and
-visible to all. It also works on every device and input method.
+**Why this priority**: A shared, lasting board that everyone can see is what the other stories build on.
 
-**Independent Test**: Add text in one browser, open the page in a second browser with no shared
-state, and check the text appears in the same place and colour.
+**Independent Test**: Put drawings on the board, open the page in two browsers with no shared state, and
+check that both show the same drawings and follow later changes.
 
 **Acceptance Scenarios**:
 
-1. **Given** an empty board, **When** a signed-in editor opens the page, **Then** they see a black
-   board, the tools, and white selected as the colour.
-2. **Given** the text tool is selected, **When** the editor chooses a spot, types a message and
-   confirms, **Then** the message appears at that spot in the selected colour.
-3. **Given** an editor has added text, **When** any visitor opens the page, **Then** they see the
-   same text at the same position on the board.
-4. **Given** an editor and a visitor who is not signed in both have the board open, **When** the
-   editor adds an item, **Then** it appears for the visitor without them reloading the page.
-5. **Given** the editor has entered only spaces or nothing, **When** they confirm, **Then** nothing
-   is added.
-6. **Given** a message containing markup or code, **When** it is added, **Then** it is shown exactly
-   as typed and has no other effect.
+1. **Given** an empty board, **When** anyone opens the page, **Then** they see a black board and the toolbar.
+2. **Given** drawings on the board, **When** any visitor opens the page, **Then** they see them in the same
+   places and colours.
+3. **Given** an editor and a visitor who is not signed in both have the board open, **When** the editor draws
+   or erases something, **Then** the visitor sees the change without reloading the page.
 
 ---
 
@@ -57,10 +52,10 @@ state, and check the text appears in the same place and colour.
 
 Anyone can look at the board, but only people the site owner has approved can change it. An approved
 person chooses "Sign in", signs in with their Google account and returns to the board with the tools
-available.
+enabled.
 
 **Why this priority**: It is what keeps unwanted content off a site published under the owner's name,
-so Story 1 MUST NOT be released without it.
+so no editing MAY be released without it.
 
 **Independent Test**: Visit the board signed out, as an approved account and as an unapproved account,
 and check what each can see and do, including sending changes directly to the server.
@@ -68,13 +63,13 @@ and check what each can see and do, including sending changes directly to the se
 **Acceptance Scenarios**:
 
 1. **Given** a visitor who is not signed in, **When** they open the page, **Then** they see the board
-   and a "Sign in" control, but no editing tools.
+   and the same toolbar as an editor, with only its "Sign in" button enabled.
 2. **Given** an approved person, **When** they sign in with Google, **Then** they return to the board
-   with the tools available.
+   with the tools enabled.
 3. **Given** a person who is not approved, **When** they sign in with Google, **Then** they return to
    the board, are told they are not approved to edit, and are not signed in.
-4. **Given** a signed-in editor, **When** they choose "Sign out", **Then** the tools disappear and they
-   can no longer make changes.
+4. **Given** a signed-in editor, **When** they choose "Sign out", **Then** the tools are disabled and
+   they can no longer make changes.
 5. **Given** anyone who is not a signed-in editor, **When** they send a change to the server by any
    means, **Then** it is refused and the board is unchanged.
 6. **Given** a signed-in editor whose approval the owner has withdrawn, **When** they next try to make
@@ -82,106 +77,98 @@ and check what each can see and do, including sending changes directly to the se
 
 ---
 
-### User Story 3 - Draw freehand (Priority: P2)
+### User Story 3 - Draw freehand (Priority: P1)
 
-An editor selects the freehand tool and draws on the board with a mouse, finger or stylus. The line
+An editor draws on the board with a mouse, finger or stylus. The line
 follows their pointer as they draw and, once they lift it, becomes an item everyone can see.
 
-**Why this priority**: Drawing is what makes it a blackboard rather than a message wall, but it
-builds on the shared board from Story 1.
+**Why this priority**: Drawing is how anything gets onto the board.
 
 **Independent Test**: Draw strokes with a mouse and by touch, then check that the line tracks the
 pointer and that a second browser shows the same shape.
 
 **Acceptance Scenarios**:
 
-1. **Given** the freehand tool is selected, **When** the editor presses, moves and releases,
+1. **Given** the Draw tool, which is selected at first, **When** the editor presses, moves and releases,
    **Then** a line follows the pointer and remains as one item when they release.
 2. **Given** a finished stroke, **When** another visitor views the board at a different screen size,
    **Then** the stroke has the same shape and position relative to the other items.
-3. **Given** a touch screen and the freehand tool, **When** the editor drags on the board, **Then**
+3. **Given** a touch screen and the Draw tool, **When** the editor drags on the board, **Then**
    it draws and does not scroll the page; dragging outside the board scrolls as usual.
 4. **Given** the editor drags off the edge of the board, **When** they release, **Then** the stroke
    is kept, cut off at the edge.
-5. **Given** the freehand tool, **When** the editor presses and releases without moving, **Then** a
+5. **Given** the Draw tool, **When** the editor presses and releases without moving, **Then** a
    dot is drawn.
 
 ---
 
 ### User Story 4 - Choose colours (Priority: P3)
 
-An editor picks a colour from a small palette before writing or drawing, so different items stand
-out from each other.
+An editor picks a colour from a small palette before drawing, so different items stand out from each other.
 
 **Why this priority**: It makes the board more expressive, but the board is useful in white alone.
 
-**Independent Test**: Add text and strokes in each colour and check that each item keeps its own
+**Independent Test**: Draw in each colour and check that each item keeps its own
 colour in a second browser.
 
 **Acceptance Scenarios**:
 
-1. **Given** a newly opened page, **When** the editor adds an item without choosing a colour,
-   **Then** it is white.
-2. **Given** a colour is selected, **When** the editor adds text or draws, **Then** the new item has
-   that colour and existing items do not change.
-3. **Given** a colour is selected, **When** the editor switches between text and freehand, **Then**
-   the colour stays selected.
+1. **Given** a newly opened page, **When** the editor draws without choosing a colour, **Then**
+   the line is white.
+2. **Given** a colour is selected, **When** the editor draws, **Then** the new item has that colour and existing items do not change.
+3. **Given** a colour is selected, **When** the editor switches to Erase and back, **Then** the colour stays
+   selected.
 
 ---
 
-### User Story 5 - Change or remove any item (Priority: P4)
+### User Story 5 - Erase (Priority: P4)
 
-An editor selects any item, whoever made it, and moves it, recolours it, rewords it (if it is text)
-or removes it.
+An editor selects Erase and clicks any item, whoever made it, to remove it. They can also erase the whole
+board at once.
 
 **Why this priority**: The request needs it, and it keeps the board from silting up, but there must
-first be items to change.
+first be items to erase.
 
-**Independent Test**: Add items in one browser; from a second, move, recolour, reword and remove
-them; check the first browser shows each change.
+**Independent Test**: Add items in one browser; from a second, erase one and then everything; check the
+first browser shows each change.
 
 **Acceptance Scenarios**:
 
-1. **Given** an item made by anyone, **When** an editor selects it and removes it, **Then** it
-   disappears for everyone and other items are unaffected.
-2. **Given** a text item, **When** an editor changes its wording, **Then** everyone sees the new
-   wording.
-3. **Given** any item, **When** an editor changes its colour or position, **Then** everyone sees the
-   change.
-4. **Given** overlapping items, **When** an editor selects where they overlap, **Then** the topmost
-   item is selected, and the selection is clearly shown before anything is changed.
-5. **Given** an editor is editing an item that someone else has just removed, **When** they save,
-   **Then** they are told it no longer exists, and it is not brought back.
+1. **Given** the Erase tool, **When** an editor clicks an item made by anyone, **Then** it disappears for
+   everyone and other items are unaffected.
+2. **Given** overlapping items, **When** an editor clicks where they overlap, **Then** only the topmost is
+   erased.
+3. **Given** the Draw tool, **When** an editor clicks an item, **Then** nothing is erased.
+4. **Given** an item that someone else has just erased, **When** an editor erases it, **Then** they are told
+   that it has already gone.
+5. **Given** items on the board, **When** an editor chooses "Erase everything", **Then** they are asked to
+   confirm, and the board is emptied for everyone only if they do.
 
 ---
 
 ### Edge Cases
 
-- **Simultaneous edits**: if two editors change the same item, the last saved change wins; changes
-  to different items never affect each other.
+- **Simultaneous edits**: changes to different items never affect each other. If two editors erase the same
+  item, the second is told that it has already gone.
+- **Erasing straight after drawing**: a new line can be erased as soon as it is saved, without waiting for
+  the next live update.
 - **Board updates while working**: an update from another editor must not interrupt a stroke in
-  progress, discard text being typed or clear the editor's selected tool or colour.
+  progress or change the editor's selected tool or colour.
 - **Board full**: when the board holds its maximum number of items, adding one removes the oldest.
-- **Very long text or strokes**: text stops at its length limit; a stroke that reaches its limit ends
-  there and is kept.
-- **Text near the edge**: text wraps or is shifted so that it stays wholly inside the board. Text that
-  would be taller than the board, such as one with very many line breaks, is refused with a message and
-  kept in the form.
+- **Very long strokes**: a stroke that reaches its limit ends there and is kept.
 - **Small screens**: the board scales to fit the width and keeps its proportions, so items stay in
-  the same relative positions. Very small text may need the browser's zoom, which must keep working.
+  the same relative positions. The browser's zoom must keep working.
 - **Connection lost**: if an item cannot be saved, the editor is told; the board never shows an
   unsaved item as if it were saved.
 - **Sign-in cancelled or unavailable**: if the person cancels, or Google cannot be reached, they
   return to the board with a message and can still view it.
-- **Sign-in expires while working**: the change is refused with a prompt to sign in again, and text
-  being typed is not lost.
+- **Sign-in expires while working**: the change is refused with a prompt to sign in again.
 - **Invalid or tampered input**: unknown colours, positions off the board and oversized items are
   refused safely, without error pages.
-- **JavaScript disabled**: the board can be viewed, and editors can sign in and add, change and
-  remove text by ordinary form submission. Freehand drawing and live updates may be unavailable, and the page says
-  so.
-- **Browser cannot run the drawing tool**: text, colours and viewing still work, and the page says
-  that freehand is unavailable.
+- **JavaScript disabled**: the board can be viewed and editors can sign in and out. Drawing, erasing and live
+  updates are unavailable, and the page says so.
+- **Browser cannot run the drawing tool**: erasing, live updates and viewing still work, and the page says
+  that drawing is unavailable.
 - **Light and dark themes**: the board is black in both; the rest of the page follows the theme.
 
 ## Requirements *(mandatory)*
@@ -200,34 +187,34 @@ them; check the first browser shows each change.
 
 #### Adding items
 
-- **FR-005**: Editors MUST be able to place typed text of 1–200 characters, including line breaks,
-  at a position they choose on the board.
+- **FR-005**: *Withdrawn (typed text).*
 - **FR-006**: Editors MUST be able to draw freehand strokes with a mouse, finger or stylus, with the
   line visible as it is drawn. Each press-to-release MUST become one item.
 - **FR-007**: The line MUST be drawn on the editor's own device as they move, without waiting for the
   server. The finished stroke MUST then be sent to the server, which decides whether to accept it.
-- **FR-008**: Text MUST always be displayed literally and MUST NOT be able to alter the page, create
-  links or run code.
+- **FR-008**: *Withdrawn (typed text).*
 
 #### Colour
 
 - **FR-009**: Editors MUST be able to choose from a fixed palette: white, red, orange, yellow,
   green, blue, pink and purple. White MUST be selected when the page is opened.
 - **FR-010**: Every palette colour MUST have a contrast of at least 4.5:1 against the black board,
-  and MUST be identified by name as well as by appearance.
+  and MUST have a name for assistive technology and as a tooltip. The colour is shown without a
+  visible label.
 
-#### Changing and removing items
+#### Erasing and the toolbar
 
-- **FR-011**: Any editor MUST be able to select any item, whoever created it, and remove it, change
-  its colour or move it, and reword it if it is text.
-- **FR-012**: The selected item MUST be clearly marked, and removal MUST require a separate action
-  after selection.
-- **FR-013**: Changes MUST apply only to the targeted item. A change to an item that has been removed
-  MUST be refused with a message.
+- **FR-011**: Any editor MUST be able to erase any item, whoever created it, by choosing Erase and clicking
+  the item, and to erase everything at once after confirming.
+- **FR-012**: The toolbar MUST have the same controls and size for visitors and editors, whatever is
+  selected and whatever message is shown. For visitors everything except signing in MUST be disabled. Its
+  account button MUST look different when signed in.
+- **FR-013**: Erasing MUST affect only the targeted item, which MUST be highlighted when pointed at. Erasing
+  an item that has already gone MUST be reported.
 
 #### Sharing and lifetime
 
-- **FR-014**: Added, changed and removed items MUST appear for other visitors who have the page open,
+- **FR-014**: New and erased items MUST be reflected for other visitors who have the page open,
   without a reload and without disrupting what they are doing.
 - **FR-015**: Items MUST remain until removed, and MUST survive restarts and redeployments of the
   site. This is the justification for adding server-side storage, which the site does not have today.
@@ -235,7 +222,7 @@ them; check the first browser shows each change.
 
 #### Access, safety and privacy
 
-- **FR-017**: Only editors MUST be able to add, change or remove items. An editor is a person who has
+- **FR-017**: Only editors MUST be able to add or erase items. An editor is a person who has
   signed in with Google and whose verified email address is on the owner's approved list. The server
   MUST check this for every change, not only when they sign in.
 - **FR-018**: The site MUST NOT receive or store passwords, and MUST request only the identity details
@@ -244,35 +231,30 @@ them; check the first browser shows each change.
   a person MUST stop them editing as soon as the new list is in effect. The list MUST NOT be in the
   public source code or visible to visitors.
 - **FR-020**: Sign-in MUST last at most 7 days, and editors MUST be able to sign out at any time.
-- **FR-021**: The server MUST validate every change (type, length, position, palette colour, stroke
-  size) and refuse invalid ones safely. Changes MUST be accepted only when made from the site itself,
+- **FR-021**: The server MUST validate every change (points, stroke size and palette
+  colour) and refuse invalid ones safely. Changes MUST be accepted only when made from the site itself,
   so that another site cannot make them on a signed-in editor's behalf.
 - **FR-022**: Cookies MUST be set only once a person chooses to sign in, MUST be limited to the
   Blackboard page and its sign-in, and MUST be used only for signing in. The page MUST NOT load
   anything from Google; people go to Google's own site to sign in.
 - **FR-023**: Items MUST NOT record or show who made them.
-- **FR-024**: The page MUST tell editors, beside the tools, that the board is public and that other
-  editors can change or remove what they add. The cookie statement and the rest of the About page MUST
-  be updated to describe the sign-in cookie, the sign-in details used and what the board stores.
+- **FR-024**: The cookie statement and the rest of the About page MUST be updated to describe the sign-in
+  cookie, the sign-in details used and what the board stores.
 
 #### Accessibility and robustness
 
 - **FR-025**: The page MUST meet WCAG 2.2 AA in both themes. Everything except the freehand drawing
-  gesture itself MUST be possible by keyboard, including signing in, choosing a position for text and selecting,
-  moving, recolouring and removing items.
-- **FR-026**: Assistive technology MUST be able to read text items as text, and find strokes as
-  drawings identified by colour.
-- **FR-027**: Without JavaScript, the board MUST still be viewable, and editors MUST still be able to
-  sign in and to add, change and remove text items.
+  gesture itself MUST be possible by keyboard, including signing in, choosing a tool or colour and erasing.
+- **FR-026**: Assistive technology MUST be able to find items as drawings identified by colour, and every
+  icon and colour button MUST have a name.
+- **FR-027**: Without JavaScript, the board MUST still be viewable, and editors MUST still be able to sign in
+  and out.
 
 ### Key Entities
 
 - **Board**: the single shared surface, with fixed proportions and an ordered set of items; newer
   items appear above older ones.
-- **Item**: something on the board, with a position, a palette colour and a creation order. It is one
-  of:
-  - **Text item**: 1–200 characters of plain text.
-  - **Stroke**: the path of one freehand line, limited in length.
+- **Item**: the path of one freehand line, limited in length, with a palette colour and a creation order.
 - **Palette colour**: one of the eight named colours.
 - **Visitor**: anyone viewing the page.
 - **Editor**: a signed-in person whose verified email address is on the approved list.
@@ -282,17 +264,16 @@ them; check the first browser shows each change.
 
 ### Measurable Outcomes
 
-- **SC-001**: A signed-in editor using the board for the first time can add a message within 30 seconds,
+- **SC-001**: A signed-in editor using the board for the first time can draw and erase within 30 seconds,
   without instructions.
 - **SC-002**: While drawing, the line keeps up with the pointer with no visible lag on a typical
   phone and laptop.
-- **SC-003**: An item added, changed or removed by one editor is seen by others with the page open
+- **SC-003**: An item added or erased by one editor is seen by others with the page open
   within 3 seconds on a typical connection.
 - **SC-004**: With 500 items and 20 simultaneous visitors, the page opens within 2 seconds and
   SC-003 still holds.
 - **SC-005**: 100% of items survive a restart or redeployment of the site.
-- **SC-006**: 100% of test messages containing markup or code are shown literally, with no effect on
-  the page.
+- **SC-006**: *Withdrawn (typed text).*
 - **SC-007**: The page has no horizontal scrolling at 320 px width and above.
 - **SC-008**: Automated accessibility scans report zero serious or critical violations in both
   themes, with an empty and a populated board.
@@ -301,16 +282,15 @@ them; check the first browser shows each change.
 
 ## Assumptions
 
-- "Modify" means moving, recolouring and, for text, rewording. Reshaping or partly erasing a stroke,
-  resizing, and rotating are out of scope.
+- Erasing removes a whole item. Typed text, changing items (moving, recolouring, reshaping) and erasing part
+  of a stroke are out of scope.
 - "Freehand tools" means one pen of a single thickness. Extra pens, shapes, images and fonts are out
   of scope.
-- There is one board. Private boards, multiple boards, undo, history and export are out of scope, as
-  is an on-page control to clear the whole board.
-- Editors are trusted: any of them can change or remove anything, so no word filter, approval queue or
+- There is one board. Private boards, multiple boards, undo, history and export are out of scope.
+- Editors are trusted: any of them can erase anything, so no word filter, approval queue or
   rate limit is needed.
 - The approved list is short and rarely changes, so it is managed in the site's configuration, with no
-  admin page. Clearing the board is likewise done by the owner on the server.
+  admin page. The owner can also clear the board on the server.
 - The site runs as a single instance for modest traffic.
 
 ### Constraints agreed for planning

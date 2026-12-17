@@ -17,24 +17,38 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY pyproject.toml uv.lock .python-version README.md LICENSE ./
 COPY src ./src
+
+# The drawing module is built by Maven before this image (README, "Build the drawing module").
+COPY blackboard-pen/pom.xml ./blackboard-pen/
+COPY blackboard-pen/src ./blackboard-pen/src
+RUN compiled=src/website/static/blackboard-pen; \
+    if ! test -f "$compiled/pen.js" || ! diff -r blackboard-pen "$compiled/source"; then \
+        echo "The drawing module is missing or out of date. Run 'mvn package' in blackboard-pen/ first." >&2; \
+        exit 1; \
+    fi
+
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
 
 FROM python:3.15-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS website-run
 
-RUN useradd --system --uid 10001 --no-create-home website
+# /data holds the Blackboard. A new volume mounted there takes on its owner.
+RUN useradd --system --uid 10001 --no-create-home website \
+    && install --directory --owner=website --group=website /data
 
 COPY --from=website-builder --chown=website:website /app/.venv /app/.venv
 
 ENV PATH="/app/.venv/bin:$PATH" \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    WEBSITE_DATA_DIR=/data
 
 # Source revision shown on the About page (AGPL §13); passed in by CI or compose.
 ARG WEBSITE_REVISION=
 ENV WEBSITE_REVISION=${WEBSITE_REVISION}
 
-USER website
+# The website user, by number so that the host can tell it isn't root.
+USER 10001
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

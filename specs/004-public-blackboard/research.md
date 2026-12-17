@@ -6,7 +6,7 @@ Chromium and Firefox. The spike code is not kept; its findings are recorded here
 
 ## R1. Drawing module: TeaVM under the Content Security Policy
 
-- **Decision**: A Java 25 module, `pen/`, compiled by TeaVM 0.17.1 to an ES2015 JavaScript module. It is
+- **Decision**: A Java 25 module, `blackboard-pen/`, compiled by TeaVM 0.17.1 to an ES2015 JavaScript module. It is
   loaded by a two-line hand-written loader (`import { main } from "./pen.js"; main([]);`).
 - **Rationale** (spike): it runs under the unchanged CSP in both browsers. Output was 19 KB, 7 KB
   gzipped, with no `eval` or `new Function`. No `@JSBody` was needed: members missing from TeaVM's
@@ -45,27 +45,23 @@ Chromium and Firefox. The spike code is not kept; its findings are recorded here
 
 ## R3. Rendering the board
 
-- **Decision**: One server-rendered SVG, `viewBox="0 0 1200 900"` (4:3). Strokes are `<polyline>`, text is
-  `<text>` with one `<tspan>` per line. For editors, each item is wrapped in an SVG `<a>` that selects it.
+- **Decision**: One server-rendered SVG, `viewBox="0 0 1200 900"` (4:3). Strokes are `<polyline>`. For
+  editors, each item also has an SVG `<a>` that erases it, which CSS shows only with the Erase tool.
 - **Rationale**: SVG scales with the page while keeping every position (FR-004), needs no inline styles,
-  and gives native links: keyboard focus, topmost item wins, and works without JavaScript.
+  and gives native links: keyboard focus, and the topmost item wins.
 - **Swap the whole `<svg>`**: an out-of-band `<g>` is parsed as an unknown HTML element, so refreshed
   items are invisible and cannot be clicked (spike). Replacing the whole `<svg id="board-items">`, as
   Anascramble does, works and keeps keyboard focus, as long as items have stable ids.
-- **Hit areas**: thin lines and the gaps between glyphs are hard to hit (spike: a click inside a word
-  missed it). Each stroke gets a transparent, wide `<use>` copy of itself, and each text item a
-  transparent `<rect>`, inside its link.
-- **Text wrapping**: SVG does not wrap, so the server does, at 40 columns in a system monospace font
-  (wide characters count as 2). Size 36 units, line height 45. Column width is taken as 0.62 em, just above
-  common monospace fonts. At most 18 lines fit; longer text is refused with a message.
+- **Hit areas**: thin lines are hard to hit (spike), so each link holds a transparent, wide `<use>` copy of
+  the stroke.
 - **Alternatives considered**: `<canvas>` (needs scripts to show anything, and is opaque to assistive
-  technology); `<foreignObject>` (height unknown to the server, so it cannot keep text inside the
-  board); Rock Salt font (hard to read at length, Latin only).
+  technology).
 
 ## R4. Live updates
 
 - **Decision**: htmx polling. A `#poller` element requests `/blackboard/board?version=N` every 2 seconds.
   The server answers `204` when nothing has changed, otherwise the new board and a new poller.
+  The drawing module also triggers a poll once its strokes are saved, so that they can be erased at once.
 - **Rationale**: meets SC-003 (3 seconds) with one ordinary endpoint and no long-lived connections. 20
   visitors make about 10 tiny requests a second. Spike: `every Ns` and `204` work under the CSP.
 - **Measured** (spike, 500 strokes of 80 points): 397 KB, 138 KB gzipped (Caddy already compresses), about
@@ -102,7 +98,8 @@ Chromium and Firefox. The spike code is not kept; its findings are recorded here
 - **Not approved**: the session is cleared, so nothing is kept.
 - **Links, not forms**: "Sign in" is a plain link with `hx-boost="false"`. htmx cannot follow a redirect to
   another site, and `form-action 'self'` can block form redirects to Google.
-- **New dependencies**: `authlib`, `httpx` (Authlib's Starlette client requires it) and `itsdangerous`
+- **New dependencies**: `authlib`, `httpx2` (Authlib's Starlette client needs it or `httpx`, and prefers
+  `httpx2`, which the tests already use) and `itsdangerous`
   (required by `SessionMiddleware`). All BSD-3-Clause, compatible with AGPL-3.0.
 - **Limits accepted**: a signed cookie cannot be revoked one by one. Removing the person from the list or
   changing the session secret stops it.
@@ -118,34 +115,33 @@ Chromium and Firefox. The spike code is not kept; its findings are recorded here
 
 ## R8. Telling people something was not saved
 
-- **Decision**: forms contain a server-rendered "Not saved yet" line, shown by CSS when
-  `form:has(:user-valid)` matches. A successful response replaces the form, which hides it again. The
-  module writes stroke failures to the `#board-status` live region.
+- **Decision**: the drawing module keeps a failed stroke on the page, marked, and writes the reason to the
+  `#board-status` live region. It sends the stroke again with the next one.
 - **Rationale**: htmx shows nothing when the network fails, and hand-written scripts are banned. Spike: with
-  the network blocked, the line appeared, the typed text stayed, and a failed stroke stayed pending.
+  the network blocked, a failed stroke stayed pending. A failed erase needs no message, as the item stays.
 
-## R9. Choosing positions
+## R9. Erasing everything
 
-- **Decision**: forms have "Across" and "Down" number fields in board units. With the Text or Move tool
-  selected, tapping the board makes the module fill in those fields and show a marker; the editor then
-  presses Add or Save.
-- **Rationale**: one mechanism serves keyboard users (FR-025), no-JavaScript use (FR-027) and pointers.
-  Board units, not percentages, mean saving without moving never shifts an item.
-- **Alternatives considered**: dragging items (a second gesture and preview for little gain).
+- **Decision**: a button with `hx-confirm`, which asks through the browser's own dialog.
+- **Rationale**: it can't be undone and affects everyone, so it must ask. The browser's dialog handles focus
+  and needs no markup, styles or scripts.
+- **Alternatives considered**: a `<dialog>` opened by an invoker command (it would have to be replaced after
+  each submission to close it, losing keyboard focus).
 
 ## R10. Building and delivering the compiled files
 
 - **Decision**:
-  - `pen/mvnw package` writes `pen.js`, the loader, a copy of the Java sources and `pom.xml`, and TeaVM's
-    licence to `src/website/static/pen/`, which is git-ignored.
-  - The Docker build copies `pen/` into the builder stage and runs `diff -r` between it and the copied
+  - `mvn package` in `blackboard-pen/` writes `pen.js`, the loader, and a copy of the Java sources and
+    `pom.xml` to `src/website/static/blackboard-pen/`, which is git-ignored.
+  - The Docker build copies `blackboard-pen/` into the builder stage and runs `diff -r` between it and the copied
     sources. Missing or out-of-date files fail the build. A pytest test makes the same comparison.
-  - CI has one `pen` job that runs Maven and uploads the folder; `test` and `docker` depend on it and
+  - CI has one `blackboard-pen` job that runs Maven and uploads the folder; `test` and `docker` depend on it and
     download it.
 - **Rationale**: follows the user's choice of a separate Maven step. Comparing a copy of the sources needs no
   hashing code or extra plugin. `uv_build` packages git-ignored files (checked), so the image includes
   them.
-- **Toolchain**: Maven Wrapper, so Maven's version is pinned and CI needs only a JDK. `package`, not
+- **Toolchain**: the installed Maven, with no wrapper: plugin versions are pinned in `pom.xml`, and GitHub's
+  hosted runners include Maven. Spotless checks the formatting in CI. `package`, not
   `compile`: TeaVM runs after the `compile` phase.
 - **Antivirus HTTPS inspection**: on the owner's machine Java rejects Maven Central's certificate. Setting
   `MAVEN_OPTS=-Djavax.net.ssl.trustStoreType=Windows-ROOT` uses the Windows certificate store with checking
@@ -167,7 +163,7 @@ Contrast against black, all above the 4.5:1 required by FR-010:
 
 ## R12. Testing
 
-- **Unit**: text clean-up and wrapping, stroke parsing and limits, moving and clamping, store (limit,
+- **Unit**: stroke parsing and limits, store (limit,
   version, restart), approval rules and expiry, settings.
 - **Integration**: every route as visitor, editor, expired editor and withdrawn editor; fragments and full
   pages; cross-site refusal; sign-in against a fake provider started by the tests.

@@ -7,10 +7,20 @@ from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from website import routes
+from website.blackboard import routes as blackboard_routes
+from website.blackboard.auth import (
+    SESSION_COOKIE,
+    SESSION_LIFETIME,
+    SESSION_PATH,
+    create_google_client,
+)
+from website.blackboard.store import DATABASE_NAME, BoardStore
+from website.blackboard.view import BoardView
 from website.config import Settings, get_settings
 from website.content import NOT_FOUND_TITLE
 from website.templating import render
@@ -88,9 +98,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         The configured FastAPI application.
     """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.settings = settings or get_settings()
+    settings = settings or get_settings()
+    app.state.settings = settings
+    app.state.board = BoardStore(settings.data_dir / DATABASE_NAME)
+    app.state.board_view = BoardView(app.state.board)
+    app.state.google = create_google_client(settings)
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(routes.router)
+    app.include_router(blackboard_routes.router)
     app.add_exception_handler(StarletteHTTPException, _handle_http_exception)
+    if settings.session_secret is not None:
+        # Limited to the Blackboard, so other pages never set or receive the cookie.
+        app.add_middleware(
+            SessionMiddleware,
+            secret_key=settings.session_secret.get_secret_value(),
+            session_cookie=SESSION_COOKIE,
+            path=SESSION_PATH,
+            max_age=SESSION_LIFETIME,
+            same_site="lax",
+            https_only=True,
+        )
     app.add_middleware(SecurityHeadersMiddleware)
     return app

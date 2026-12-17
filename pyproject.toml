@@ -8,7 +8,10 @@ license-files = ["LICENSE"]
 authors = [{ name = "tjh90" }]
 requires-python = ">=3.15"
 dependencies = [
+    "authlib>=1.9.12",
     "fastapi>=0.162.5",
+    "httpx2>=2.18.1",
+    "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "pydantic-settings>=2.16.2",
     "python-multipart>=0.0.33",
@@ -17,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 website = "website.__main__:main"
+website-board = "website.blackboard.admin:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
@@ -25,7 +29,6 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "axe-playwright-python>=0.1.8",
-    "httpx2>=2.16.0",
     "pytest>=9.2.0",
     "pytest-playwright>=0.10.0",
     "ruff>=0.17.5",

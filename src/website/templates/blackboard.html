@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "blackboard/_parts.html" import LAYER, board_items, board_poller, board_status, toolbar %}
+{% set page_title = "Blackboard" %}
+{% set current_page = "blackboard" %}
+{% block content %}
+<div class="blackboard">
+  {% call toolbar(editor, sign_in_enabled, colours) %}
+    {{ board_status(message) }}
+    {% if editor %}<p class="pen-note">Drawing isn't available in this browser.</p>{% endif %}
+    <noscript><p>{% if editor %}Drawing, erasing and live updates need JavaScript.{% else %}Live updates need JavaScript.{% endif %}</p></noscript>
+  {% endcall %}
+  {% if editor %}<a class="board-skip" href="#board-end">Skip past the board</a>{% endif %}
+  <div id="board" class="board">
+    {{ board_items(board.items) }}
+    {% if editor %}
+    <svg id="pen-layer" class="board-layer" {{ LAYER }} aria-hidden="true"></svg>
+    {% endif %}
+  </div>
+  <div id="board-end" tabindex="-1"></div>
+  {{ board_poller(board.version) }}
+</div>
+{% if editor %}
+<script type="module" src="{{ url_for('static', path='blackboard-pen/start.js').path }}"></script>
+{% endif %}
+{% endblock %}

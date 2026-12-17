@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from website.anascramble import Puzzle, parse_intent
 from website.content import (
+    BLACKBOARD_STATEMENT,
     COOKIE_STATEMENT,
     CREDITS,
     EXTERNAL_LINKS,
@@ -84,6 +85,7 @@ def about(request: Request) -> HTMLResponse:
             "licence_name": LICENCE_NAME,
             "licence_url": LICENCE_URL,
             "cookie_statement": COOKIE_STATEMENT,
+            "blackboard_statement": BLACKBOARD_STATEMENT,
         },
     )
 

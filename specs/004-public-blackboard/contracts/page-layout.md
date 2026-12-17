@@ -1,45 +1,55 @@
 # Page Contract: Blackboard
 
-Header and tab title "Blackboard". In the drawer directly after Anascramble. Top to bottom:
+Header and tab title "Blackboard". In the drawer directly after Anascramble. There is no introduction, so
+that the space goes to the board. Top to bottom:
 
 | Element | Shown to | Notes |
 |---|---|---|
-| Introduction | all | One sentence. Editors also see: "Everyone can see this board, and other editors can change or remove what you add." |
-| `#sign-in` | all, if configured | Signed out: link "Sign in with Google to edit", `hx-boost="false"`. Signed in: the person's own address and a "Sign out" button. |
-| `#board-status` | all | `role="status"`: results, refusals, notices |
-| `#tools` | editors | Fieldset "Tool": radios Select (default), Text, Draw, plus Move while an item is selected. Fieldset "Colour": eight radios with a visible name and swatch, White checked. |
-| `#add-text` | editors | Form: textarea "Text" (`maxlength="200"`, required), number fields "Across" and "Down", "Add" button. Shown with the Text tool, and always while `data-pen` is not set. |
-| `#edit-panel` | editors | Empty until an item is selected. Then a form: text (text items only), colour, Across, Down, "Save" and "Remove". |
-| "Skip past the board" link | editors | First focusable element before the board |
-| `#board` | all | Holds the three layers below |
-| `<noscript>` note | all | Drawing and live updates need JavaScript |
+| `#tools` | all | The toolbar, below |
+| "Skip past the board" link | editors | Only with Erase, when the items are focusable. Laid over the board when focused. |
+| `#board` | all | Holds the layers below |
 
-Neither the tools nor any form is replaced by a live update.
+## Toolbar
+
+Icons are Font Awesome's, without visible labels. Every control has an accessible name and a tooltip.
+
+| Control | Icon | Notes |
+|---|---|---|
+| Draw, Erase | pen, eraser | Radios `name="tool"`, Draw checked |
+| Erase everything | trash | Button with `hx-confirm` |
+| Colour | none | Eight radios `name="colour"`, each a block of its colour, White checked |
+| `#board-status` | none | `role="status"`: results, refusals, notices. Beside it, shown only while it is empty: the notes that drawing or JavaScript is unavailable. |
+| Account | user | Signed out: link "Sign in with Google to edit", `hx-boost="false"`. Signed in: "Sign out (signed in as …)" button, filled green. Sign-in not configured: disabled button. |
+
+- Visitors get the same markup inside `<fieldset disabled>`, so the toolbar is the same size for everyone.
+- Messages have their own fixed space, so they never move anything. One row from 64rem; controls and messages
+  on separate rows from 42rem; below that, colours have their own row too.
+- Live updates never replace the toolbar.
 
 ## Board layers
 
 `#board` is black in both themes, 4:3, full width up to the content width. All layers are SVGs with
 `viewBox="0 0 1200 900"`:
 
-1. **`#board-items`**: `role="group"`, label "Blackboard". One child per item in `id` order, `id="item-{id}"`.
-   - Editors: `<a href="/blackboard?item={id}" hx-get="/blackboard/items/{id}">`. Visitors: `<g>`.
-   - Text: `<text>` with one `<tspan>` per line and a transparent `<rect>` hit area. Its words are its
-     accessible name.
-   - Strokes: `<polyline>` and a wide transparent `<use>` hit area; label such as "Red drawing".
+1. **`#board-items`**: `role="group"`, label "Blackboard". One `<g id="item-{id}">` per item in `id` order.
+   - A `<polyline role="img">` with a label such as "Red drawing".
+   - Editors also get `<a id="erase-{id}" hx-post="/blackboard/items/{id}/erase">`, named "Erase red drawing",
+     holding a wide transparent `<use>` of the line. CSS shows it only with Erase chosen, so that nothing can
+     be erased, or reached by keyboard, while drawing. It is highlighted on hover and focus.
    - Always replaced as a whole `<svg>`, never in part (research R3).
-2. **`#board-selection`**: outline round the selected item, `aria-hidden`, ignores the pointer.
-3. **`#pen-layer`**: editors only, `aria-hidden`, `touch-action: none`. Displayed only while Draw, Text or Move
-   is selected, so that Select reaches the items underneath.
+2. **`#pen-layer`**: editors only, `aria-hidden`, `touch-action: none`. Always visible, because it holds lines that
+   are not saved yet, but takes the pointer only while Draw is chosen.
 
-`#board-poller` polls every 2 seconds.
+`#board-poller` polls every 2 seconds, and when it receives a `refresh` event from the drawing module.
 
 ## Rules
 
 - Colours are CSS classes named after the palette. No `style` attributes anywhere.
-- Each form has a "Not saved yet" line, shown by `form:has(:user-valid)` (research R8).
-- Colour is never the only signal: names are visible, and the selection has an outline.
-- Every control meets the site's touch-target size, works by keyboard and shows focus, including SVG links.
+- Colour is never the only signal: choices have a ring or fill and a name, and signing in also enables the
+  tools and changes the account button from outlined to filled.
+- Every control works by keyboard and shows focus, including SVG links. Controls are 44 px, except that on
+  narrow phones the colours shrink in width, to no less than 24 px.
 - No page-level horizontal scrolling at 320 px.
-- If the module cannot run, `#pen-note` says "Drawing isn't available in this browser." CSS hides it
+- If the module cannot run, `.pen-note` says "Drawing isn't available in this browser." CSS hides it
   while `<html>` has `data-pen="ready"`, which the module sets when it starts. `<html>` survives in-place
   navigation, so this still holds after leaving the page and coming back.

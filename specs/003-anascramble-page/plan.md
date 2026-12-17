@@ -73,7 +73,7 @@ additions, 1 font asset, about 5 test modules.
 | III. Type safety & style | Domain functions and form model fully typed and docstringed. Form data is a Pydantic model. Any `S311` suppression carries a justifying comment (random is not used for security). | ✅ Pass |
 | IV. Testing | Unit tests for the domain (seeded `Random`), `TestClient` for routes and fragments, Playwright for live feedback, caret behaviour, no-JS flow, narrow screens, axe in both themes. | ✅ Pass |
 | V. Simplicity | Stateless: no sessions, storage or infrastructure. The font is self-hosted. Domain logic is separate from routes and templates. The `viewBox` fitting removes the need for bounds handling in the algorithm. | ✅ Pass |
-| VI. Licence & attribution | Rock Salt and python-multipart are Apache-2.0, compatible with AGPL-3.0. The font's `LICENSE` is kept beside it, and a courtesy credit is added to the About page. The cookie statement stays accurate. | ✅ Pass |
+| VI. Licence & attribution | Rock Salt and python-multipart are Apache-2.0, compatible with AGPL-3.0. The font's `LICENSE` is kept in `static/licences/`, and a courtesy credit is added to the About page. The cookie statement stays accurate. | ✅ Pass |
 | Tech constraints | CSP, Docker and Caddy unchanged. | ✅ Pass |
 
 No violations, so Complexity Tracking is empty.
@@ -108,8 +108,9 @@ src/website/
 ├── routes.py                   # + GET/POST /anascramble, AnascrambleForm (Pydantic)
 ├── static/
 │   ├── css/site.css            # + @font-face, scramble area, dimmed, solution cells, form layout
-│   └── fonts/
-│       ├── rock-salt-latin-400-normal.woff2   # NEW: vendored from @fontsource/rock-salt 5.3.0
+│   ├── fonts/
+│   │   └── rock-salt-latin-400-normal.woff2   # NEW: vendored from @fontsource/rock-salt 5.3.0
+│   └── licences/
 │       └── rock-salt-LICENSE.txt              # NEW: Apache-2.0 licence from the package
 └── templates/
     ├── anascramble.html        # NEW: page (extends base, includes the fragments)

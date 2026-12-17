@@ -1,0 +1,57 @@
+{#- Blackboard page parts. The full page and the htmx responses render from these macros, so the
+    markup is identical. With oob=true an element replaces the one with the same id. No style
+    attributes anywhere: the CSP forbids inline styles. -#}
+
+{% set LAYER = 'viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg"' | safe %}
+
+{% macro _oob(oob) %}{% if oob %} hx-swap-oob="true"{% endif %}{% endmacro %}
+
+{#- A live region keeps its element and swaps only the content, so that screen readers announce the
+    change. -#}
+{% macro board_status(message, oob=false) -%}
+<p id="board-status" class="board-status" role="status"{% if oob %} hx-swap-oob="innerHTML"{% endif %}>{{ message }}</p>
+{%- endmacro %}
+
+{#- The whole <svg> is always replaced: a lone <g> in a response would be parsed as HTML. -#}
+{% macro board_items(items, oob=false) -%}
+<svg id="board-items" class="board-layer" {{ LAYER }} role="group" aria-label="Blackboard"{{ _oob(oob) }}>{{ items }}</svg>
+{%- endmacro %}
+
+{#- Asks for changes every 2 seconds, and when the drawing module has saved something. -#}
+{% macro board_poller(version, oob=false) -%}
+<div id="board-poller" hx-get="/blackboard/board?version={{ version }}" hx-trigger="every 2s, refresh" hx-swap="none"{{ _oob(oob) }}></div>
+{%- endmacro %}
+
+{% macro _tool(value, name, icon, checked=false) -%}
+<span class="tool" title="{{ name }}"><input type="radio" name="tool" value="{{ value }}" aria-label="{{ name }}" autocomplete="off"{% if checked %} checked{% endif %}>{% include "icons/" ~ icon %}</span>
+{%- endmacro %}
+
+{#- Visitors get the same controls, disabled, so that the bar never changes size. The caller supplies
+    the messages. -#}
+{% macro toolbar(editor, sign_in_enabled, colours) -%}
+<div id="tools" class="toolbar">
+  <fieldset class="toolbar-tools" aria-label="Tools"{% if not editor %} disabled{% endif %}>
+    {{ _tool("draw", "Draw", "pen.svg", checked=true) }}
+    {{ _tool("erase", "Erase", "eraser.svg") }}
+    <button id="erase-all" class="tool" type="button" aria-label="Erase everything" title="Erase everything" hx-post="/blackboard/erase-all" hx-swap="none" hx-confirm="Erase everything on the board, for everyone? This can't be undone.">{% include "icons/trash.svg" %}</button>
+  </fieldset>
+  <fieldset class="toolbar-colours" aria-label="Colour"{% if not editor %} disabled{% endif %}>
+    {%- for colour in colours %}
+    <input class="swatch ink-{{ colour }}" type="radio" name="colour" value="{{ colour }}" aria-label="{{ colour | capitalize }}" title="{{ colour | capitalize }}" autocomplete="off"{% if colour == "white" %} checked{% endif %}>
+    {%- endfor %}
+  </fieldset>
+  <div class="toolbar-messages">{{ caller() }}</div>
+  {#- Signing in and out is not boosted, as both lead to a redirect that should reload the page. -#}
+  {%- if editor %}
+  <form class="toolbar-account" method="post" action="/blackboard/sign-out" hx-boost="false">
+    {%- set label = "Sign out (signed in as " ~ editor ~ ")" %}
+    <button class="tool tool--signed-in" type="submit" aria-label="{{ label }}" title="{{ label }}">{% include "icons/user.svg" %}</button>
+  </form>
+  {%- elif sign_in_enabled %}
+  {#- A link that looks like a button: the security policy stops a form from leading to Google. #}
+  <a class="tool toolbar-account" href="/blackboard/sign-in" hx-boost="false" aria-label="Sign in with Google to edit" title="Sign in with Google to edit">{% include "icons/user.svg" %}</a>
+  {%- else %}
+  <button class="tool toolbar-account" type="button" disabled aria-label="Sign-in isn't set up" title="Sign-in isn't set up">{% include "icons/user.svg" %}</button>
+  {%- endif %}
+</div>
+{%- endmacro %}
