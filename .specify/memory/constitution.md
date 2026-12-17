@@ -1,25 +1,11 @@
-<!--
-Sync Impact Report
-==================
-Version change: 1.0.1 → 1.0.2 (PATCH: currency updates, no change to any MUST rule)
-Modified principles:
-  - I. Modern Python Toolchain: "currently 3.14" → "currently 3.15" (latest stable CPython).
-Modified sections:
-  - Development Workflow & Quality Gates: removed the RECOMMENDED pre-commit hooks line; the CI
-    quality gates already enforce Ruff and ty, and the hooks were removed from the repository.
-Added sections: None
-Removed sections: None
-Templates requiring updates: None (templates read the constitution at runtime)
-Follow-up TODOs: None
--->
-
 # Website Constitution
 
 ## Core Principles
 
 ### I. Modern Python Toolchain
 
-- The application MUST be written in Python, targeting the latest stable CPython release
+- The application MUST be written in Python, except for pointer-input modules allowed by
+  Principle II, targeting the latest stable CPython release
   (currently 3.15), declared via `requires-python` in `pyproject.toml`.
 - uv MUST be the sole tool for Python installation, dependency management, virtual environments
   and task execution. `pyproject.toml` and `uv.lock` MUST be committed; ad-hoc `pip install`
@@ -45,13 +31,27 @@ CI and in Docker, and keeps the stack current.
   `<dialog>` with invoker commands, in preference to HTMX or scripts.
 - The project MUST NOT contain hand-written JavaScript. Any unavoidable exception MUST be
   justified in the feature plan, kept minimal, and covered by Playwright tests.
+- **Pointer-input exception**: where a feature needs continuous pointer input (e.g. freehand
+  drawing) that native HTML and HTMX cannot provide, it MAY use a client-side module written in
+  Java and compiled to JavaScript with TeaVM. Such a module:
+  - MUST only capture pointer input, preview it and submit the result. Validation, storage and all
+    other business logic MUST stay in Python on the server.
+  - MUST NOT contain JavaScript embedded in the Java source (e.g. TeaVM's `@JSBody`).
+  - MUST be loaded only on the pages that need it, which MUST keep working without it apart from
+    the pointer input itself.
+  - MAY have a hand-written JavaScript loader, only if the module cannot start without one, that
+    does nothing except start the module.
+- The Content Security Policy MUST NOT allow `unsafe-eval` or `unsafe-inline` for scripts on any
+  page.
 - Core content MUST remain usable without JavaScript (progressive enhancement) where
   practical; HTMX-enhanced forms MUST degrade to standard form submissions.
 - Client-side Python runtimes (PyScript/Pyodide, Brython) are out of scope: their multi-megabyte
   payloads and cold-start latency are disproportionate to this site's needs.
 
-**Rationale**: Keeping all logic in Python means one language, one test suite and fully
-typed code paths, while HTMX provides responsive UX without authoring JavaScript.
+**Rationale**: Keeping business logic in Python means one language, one test suite and fully
+typed code paths for everything that matters, while HTMX provides responsive UX without authoring
+JavaScript. Browsers report pointer movement only to scripts, so freehand input needs a narrow
+exception; compiling it from Java keeps it typed and avoids maintaining JavaScript by hand.
 
 ### III. Type Safety & Code Style
 
@@ -65,6 +65,8 @@ typed code paths, while HTMX provides responsive UX without authoring JavaScript
   (`B`), flake8-simplify (`SIM`), flake8-annotations (`ANN`) and Ruff-specific rules (`RUF`).
 - Code MUST conform to PEP 8 (enforced by Ruff format and lint) and docstrings to PEP 257
   (Google style). Every public module, class, function and method MUST have a docstring.
+- Java allowed by Principle II MUST compile with all `javac` lint warnings enabled and treated as
+  errors.
 - Request/response and configuration data MUST be modelled with Pydantic models (and
   `pydantic-settings` for configuration) rather than untyped dicts.
 
@@ -80,6 +82,8 @@ codebase self-documenting.
   (pytest-playwright) run against the real application served by Uvicorn.
 - Route/endpoint behaviour MUST be tested with FastAPI's `TestClient` (or an async httpx
   client); browser behaviour (HTMX swaps, layout, navigation) with Playwright.
+- Features using compiled Java MUST be covered by Playwright tests that run the compiled module
+  under the site's real Content Security Policy, in both Chromium and Firefox.
 - Pages SHOULD be checked for accessibility violations with axe in Playwright tests.
 
 **Rationale**: Tests define the site's expected behaviour and guard against regressions;
@@ -124,6 +128,11 @@ the site compliant without separate audits.
   `ghcr.io/astral-sh/uv` image or installer), installing from `uv.lock` with `--frozen`. The
   runtime stage MUST run as a non-root user and expose a health-check endpoint used by the
   Docker `HEALTHCHECK` and Compose `depends_on: service_healthy`.
+- **Compiled Java**: Java modules MUST be built with Maven as a separate step before the Docker
+  build, with the JDK release and the TeaVM and plugin versions pinned in the project's `pom.xml`.
+  The Docker build MUST NOT compile Java, and no image stage may include a JDK or JRE. A build or
+  deployment MUST fail, not silently omit the feature, if the compiled files are missing or do not
+  match the Java source.
 - **Reverse proxy & TLS**: Caddy MUST front the application via Docker Compose and MUST obtain
   and renew certificates automatically from Let's Encrypt (ACME) for the configured domain.
   Caddy MUST redirect HTTP to HTTPS and send an HSTS header. Certificate data MUST be persisted
@@ -132,8 +141,8 @@ the site compliant without separate audits.
 - **Configuration**: Environment-specific values (domain, ACME contact email, log level) MUST be
   supplied via environment variables / `.env`, never hard-coded. Secrets MUST NOT be committed.
 - **Pinning**: Base images MUST be pinned by version and digest; GitHub Actions by major
-  version or SHA. Dependabot (or equivalent) MUST be configured for `uv`, Docker and GitHub
-  Actions updates.
+  version or SHA. Dependabot (or equivalent) MUST be configured for `uv`, Docker, GitHub
+  Actions and, once the project contains Java, Maven updates.
 
 ## Development Workflow & Quality Gates
 
@@ -147,6 +156,8 @@ push and pull request to the default branch (using `astral-sh/setup-uv`):
 5. `uv run pytest` — unit, integration and Playwright tests (browsers installed via
    `uv run playwright install --with-deps`), with test results reported in CI.
 6. Docker image build succeeds for the runtime target.
+7. Once the project contains Java: the Maven build succeeds. It MUST run before gates 5 and 6, which
+   use its output.
 
 - Changes MUST be made on feature branches and merged to the default branch via pull request.
 - Commits SHOULD follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:` ...).
@@ -166,4 +177,4 @@ push and pull request to the default branch (using `astral-sh/setup-uv`):
   page's Credits section. `README.md`
   MUST be kept current with build, test and deployment instructions.
 
-**Version**: 1.0.2 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-11-14
+**Version**: 1.1.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-17
