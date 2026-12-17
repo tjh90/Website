@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
@@ -29,14 +29,43 @@ jobs:
         run: uv run ruff check --output-format=github
       - name: Type checking
         run: uv run ty check
+      - name: Dockerfile linting
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: build/Dockerfile
+
+  blackboard-pen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: blackboard-pen/pom.xml
+      - name: Check formatting and build the drawing module
+        working-directory: blackboard-pen
+        run: mvn --batch-mode --no-transfer-progress spotless:check package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: blackboard-pen
+          path: src/website/static/blackboard-pen
+          if-no-files-found: error
 
   test:
-    runs-on: self-hosted
+    needs: blackboard-pen
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       checks: write
     steps:
       - uses: actions/checkout@v7
+      - name: Download the drawing module
+        uses: actions/download-artifact@v8
+        with:
+          name: blackboard-pen
+          path: src/website/static/blackboard-pen
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           enable-cache: true
@@ -57,7 +86,8 @@ jobs:
           reporter: java-junit
 
   test-external-links:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
+
     # Third-party outages must not block PRs; failures are still reported.
     continue-on-error: true
     steps:
@@ -71,9 +101,15 @@ jobs:
         run: uv run pytest -m external
 
   docker:
-    runs-on: self-hosted
+    needs: blackboard-pen
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Download the drawing module
+        uses: actions/download-artifact@v8
+        with:
+          name: blackboard-pen
+          path: src/website/static/blackboard-pen
       - uses: docker/setup-buildx-action@v4
       - name: Build image
         uses: docker/build-push-action@v7

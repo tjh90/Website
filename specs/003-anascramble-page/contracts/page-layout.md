@@ -86,5 +86,5 @@ Tests rely on the ids, roles and attributes below. No element may carry a `style
 ## Assets
 
 - `/static/fonts/rock-salt-latin-400-normal.woff2` (`font/woff2`)
-- `/static/fonts/rock-salt-LICENSE.txt` (`text/plain`)
+- `/static/licences/rock-salt-LICENSE.txt` (`text/plain`)
 - `@font-face { font-family: "Rock Salt"; font-display: swap; src: url(../fonts/...) format("woff2"); }`

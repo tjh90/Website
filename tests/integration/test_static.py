@@ -1,6 +1,11 @@
 """Integration tests for vendored static assets."""
 
+import re
+from pathlib import Path
+
 from fastapi.testclient import TestClient
+
+import website
 
 HTMX_VERSION = "4.0.1"
 
@@ -20,8 +25,14 @@ def test_rock_salt_font_is_served(client: TestClient) -> None:
     assert response.headers["content-type"] == "font/woff2"
 
 
-def test_rock_salt_licence_is_served(client: TestClient) -> None:
-    """The font's Apache licence is kept and served alongside it (constitution VI)."""
-    response = client.get("/static/fonts/rock-salt-LICENSE.txt")
-    assert response.status_code == 200
-    assert "Apache License" in response.text
+def test_licence_files_are_linked_and_served(client: TestClient) -> None:
+    """Every licence file kept with the site is linked from the About page (constitution VI)."""
+    directory = Path(website.__file__).parent / "static" / "licences"
+    files = {f"/static/licences/{path.name}" for path in directory.iterdir()}
+    links = re.findall(r'<a href="(/static/[^"]+)" hx-boost="false">', client.get("/about").text)
+    assert files
+    assert sorted(links) == sorted(files)
+    for link in links:
+        response = client.get(link)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/plain")

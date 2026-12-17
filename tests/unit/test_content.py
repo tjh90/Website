@@ -6,6 +6,8 @@ from website.config import Settings
 from website.content import (
     ABOUT,
     ANASCRAMBLE,
+    BLACKBOARD,
+    BLACKBOARD_STATEMENT,
     COOKIE_STATEMENT,
     CREDITS,
     EXTERNAL_LINKS,
@@ -24,10 +26,11 @@ _FULL_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
 def test_pages_registry() -> None:
-    """The navigation lists Home, Anascramble then About with the expected metadata."""
+    """The navigation lists Home, Anascramble, Blackboard then About with the expected metadata."""
     assert [(p.name, p.path, p.title, p.nav_label) for p in PAGES] == [
         ("home", "/", "Tim's Page", "Home"),
         ("anascramble", "/anascramble", "Anascramble", "Anascramble"),
+        ("blackboard", "/blackboard", "Blackboard", "Blackboard"),
         ("about", "/about", "About", "About"),
     ]
 
@@ -43,6 +46,7 @@ def test_page_names_and_paths_are_unique() -> None:
     [
         (HOME.title, "Tim's Page"),
         (ANASCRAMBLE.title, "Anascramble · Tim's Page"),
+        (BLACKBOARD.title, "Blackboard · Tim's Page"),
         (ABOUT.title, "About · Tim's Page"),
     ],
 )
@@ -97,6 +101,10 @@ def test_icon_members() -> None:
         "BOOK": "book.svg",
         "FILE_LINES": "file-lines.svg",
         "BARS": "bars.svg",
+        "PEN": "pen.svg",
+        "ERASER": "eraser.svg",
+        "TRASH": "trash.svg",
+        "USER": "user.svg",
     }
 
 
@@ -135,17 +143,32 @@ def test_credits() -> None:
             licence_url="https://opensource.org/license/0bsd",
         ),
         Credit(
+            work="TeaVM",
+            author="Alexey Andreev",
+            work_url="https://teavm.org",
+            licence="Apache License 2.0",
+            licence_url="/static/licences/teavm-LICENSE.txt",
+            notice_url="/static/licences/teavm-NOTICE.txt",
+        ),
+        Credit(
             work="Rock Salt font",
             author="Sideshow",
             work_url="https://fonts.google.com/specimen/Rock+Salt",
             licence="Apache License 2.0",
-            licence_url="https://www.apache.org/licenses/LICENSE-2.0",
+            licence_url="/static/licences/rock-salt-LICENSE.txt",
         ),
     ) == CREDITS
 
 
 def test_licence_constants() -> None:
-    """The licence and cookie statements match the data model."""
+    """The licence matches the data model."""
     assert LICENCE_NAME == "GNU Affero General Public License v3.0"
     assert LICENCE_URL == "https://www.gnu.org/licenses/agpl-3.0.html"
-    assert COOKIE_STATEMENT == "This site does not use cookies."
+
+
+def test_privacy_statements() -> None:
+    """Visitors are told about the sign-in cookie and what the Blackboard keeps."""
+    for fact in ("one cookie", "only if you choose to sign in", "only to that page", "7 days"):
+        assert fact in COOKIE_STATEMENT
+    for fact in ("until someone erases them", "not record who", "Google", "email address"):
+        assert fact in BLACKBOARD_STATEMENT

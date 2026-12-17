@@ -9,6 +9,10 @@
 # Secrets
 build/.env
 
+# Local data and intermediate Java output (the compiled module in src/website/static/blackboard-pen is needed)
+data
+blackboard-pen/target
+
 # Test output
 reports
 test-results

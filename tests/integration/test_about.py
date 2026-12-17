@@ -1,11 +1,13 @@
 """Integration tests for the About page."""
 
 import re
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from website.app import create_app
 from website.config import Settings
+from website.content import BLACKBOARD_STATEMENT, COOKIE_STATEMENT
 
 _SHA = "0123456789abcdef0123456789abcdef01234567"
 
@@ -26,7 +28,9 @@ def test_about_page(client: TestClient) -> None:
     assert source
     assert 'target="_blank"' in source.group(0)
     assert 'rel="noopener noreferrer"' in source.group(0)
-    assert "This site does not use cookies." in html
+    text = html.replace("&#39;", "'")
+    assert COOKIE_STATEMENT in text
+    assert BLACKBOARD_STATEMENT in text
     assert re.search(r"<h2[^>]*>Credits</h2>", html)
     assert 'href="https://fontawesome.com"' in html
     assert 'href="https://creativecommons.org/licenses/by/4.0/"' in html
@@ -34,9 +38,9 @@ def test_about_page(client: TestClient) -> None:
     assert "Running revision" not in html
 
 
-def test_about_page_with_revision() -> None:
+def test_about_page_with_revision(tmp_path: Path) -> None:
     """A known revision is shown in short form and linked to the source."""
-    with TestClient(create_app(Settings(revision=_SHA))) as client:
+    with TestClient(create_app(Settings(revision=_SHA, data_dir=tmp_path))) as client:
         html = client.get("/about").text
     assert "Running revision" in html
     assert f'href="https://github.com/tjh90/website/tree/{_SHA}"' in html

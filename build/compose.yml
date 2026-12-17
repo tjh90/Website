@@ -9,7 +9,15 @@ services:
       args:
         WEBSITE_REVISION: ${WEBSITE_REVISION:-}
     image: website:latest
+    environment:
+      WEBSITE_BLACKBOARD_EDITORS: ${WEBSITE_BLACKBOARD_EDITORS:-}
+      WEBSITE_GOOGLE_CLIENT_ID: ${WEBSITE_GOOGLE_CLIENT_ID:-}
+      WEBSITE_GOOGLE_CLIENT_SECRET: ${WEBSITE_GOOGLE_CLIENT_SECRET:-}
+      WEBSITE_SESSION_SECRET: ${WEBSITE_SESSION_SECRET:-}
+    volumes:
+      - board_data:/data
     restart: unless-stopped
+
     # Only reachable from the Compose network (via Caddy); no host ports are published.
     expose:
       - "8000"
@@ -37,3 +45,6 @@ volumes:
   # Certificates and ACME account: keep this volume to avoid Let's Encrypt rate limits.
   caddy_data: {}
   caddy_config: {}
+
+  # Everything on the Blackboard.
+  board_data: {}

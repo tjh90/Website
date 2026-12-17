@@ -152,7 +152,7 @@ the npm registry and the site's existing CSP (`src/website/app.py`).
 
 - **Decision**: Rock Salt (as in the previous implementation), self-hosted from `@fontsource/rock-salt` 5.3.0
   (`files/rock-salt-latin-400-normal.woff2`), served from `static/fonts/` with an `@font-face` rule
-  using `font-display: swap`. The package's `LICENSE` (Apache-2.0) is kept next to the font file.
+  using `font-display: swap`. The package's `LICENSE` (Apache-2.0) is kept in `static/licences/`.
 - **Licence**: Apache-2.0, compatible with AGPL-3.0 (via GPLv3 compatibility). It does not require
   visible attribution, but a courtesy credit is added to `CREDITS` (Rock Salt, Sideshow, Apache
   License 2.0), consistent with the htmx credit.

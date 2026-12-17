@@ -1,5 +1,5 @@
 /* Handwritten display font for the Anascramble page (Rock Salt, Apache License 2.0; licence in
-   ../fonts/rock-salt-LICENSE.txt). */
+   ../licences/rock-salt-LICENSE.txt). */
 @font-face {
   font-family: "Rock Salt";
   font-style: normal;
@@ -574,4 +574,294 @@ main:has(> .anascramble) {
 
 .anascramble .solution-field input:focus-visible {
   outline-offset: 4px;
+}
+
+/* Blackboard page. Everything above the board is kept low, to leave the room to the board. */
+main:has(> .blackboard) {
+  padding-block-start: 0.5rem;
+}
+
+.blackboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.blackboard p {
+  margin: 0;
+}
+
+/* The same size for everyone and whatever it says: visitors get every control, disabled, and
+   messages have their own space. Phones: two rows of controls, then messages. */
+.toolbar {
+  display: grid;
+  grid-template:
+    "tools account" auto
+    "colours colours" auto
+    "messages messages" 2.75rem / 1fr auto;
+  align-items: center;
+  gap: 0.5rem var(--space);
+}
+
+.toolbar-tools {
+  grid-area: tools;
+}
+
+.toolbar-colours {
+  grid-area: colours;
+}
+
+.toolbar-messages {
+  grid-area: messages;
+  font-weight: bold;
+  line-height: 1.3;
+}
+
+.toolbar-account {
+  grid-area: account;
+}
+
+@media (min-width: 42rem) {
+  .toolbar {
+    grid-template:
+      "tools colours account" auto
+      "messages messages messages" 1.5rem / auto 1fr auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .toolbar {
+    grid-template: "tools colours messages account" auto / auto auto 1fr auto;
+  }
+}
+
+.toolbar fieldset {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.toolbar fieldset:disabled,
+.tool:disabled {
+  opacity: 0.4;
+}
+
+.toolbar fieldset:disabled .tool {
+  opacity: 1;
+}
+
+.tool {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--menu-button-size);
+  height: var(--menu-button-size);
+  padding: 0;
+  border: 2px solid var(--color-link);
+  border-radius: 0.25rem;
+  background: var(--color-bg);
+  color: var(--color-link);
+  cursor: pointer;
+}
+
+/* The radio button fills the box, unseen, and the icon is drawn over it. */
+.tool input {
+  position: absolute;
+  inset: -2px;
+  margin: 0;
+  border-radius: inherit;
+  appearance: none;
+  cursor: inherit;
+}
+
+.tool .icon {
+  position: relative;
+  width: 1.25rem;
+  height: 1.25rem;
+  pointer-events: none;
+}
+
+.tool:has(:checked) {
+  background: var(--color-nav-current-bg);
+  color: var(--color-nav-current-text);
+}
+
+.tool--signed-in {
+  border-color: light-dark(#1b7a35, #69db7c);
+  background: light-dark(#1b7a35, #69db7c);
+  color: light-dark(#fff, #121417);
+}
+
+.toolbar :disabled,
+.toolbar :disabled .tool {
+  cursor: not-allowed;
+}
+
+.swatch {
+  flex: 1 1 1.5rem;
+  min-width: 0;
+  max-width: var(--menu-button-size);
+  height: var(--menu-button-size);
+  margin: 0;
+  border: 1px solid var(--color-text);
+  border-radius: 0.25rem;
+  appearance: none;
+  background: currentColor;
+  cursor: pointer;
+  forced-color-adjust: none;
+}
+
+/* Narrow swatches shrink to fit phones, but not on wider screens, where they set the width. */
+@media (min-width: 42rem) {
+  .swatch {
+    flex: none;
+    width: var(--menu-button-size);
+  }
+}
+
+.swatch:checked {
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 4px var(--color-text);
+}
+
+.swatch:focus-visible {
+  outline-offset: 4px;
+}
+
+/* A message is more useful than a standing note, and there is room for only one. */
+html[data-pen="ready"] .pen-note,
+.board-status:not(:empty) ~ :is(.pen-note, noscript) {
+  display: none;
+}
+
+/* Wait before saying that drawing is unavailable, so the note does not flash while loading. */
+@keyframes pen-note {
+  from {
+    visibility: hidden;
+  }
+}
+
+.pen-note {
+  animation: pen-note 3s step-end;
+}
+
+@media (scripting: none) {
+  .pen-note {
+    display: none;
+  }
+}
+
+/* Only Erase makes the items focusable. Laid over the board, so that nothing moves. */
+.board-skip {
+  position: absolute;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--color-bg);
+}
+
+.board-skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.board {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #000;
+}
+
+.board-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Palette (contrast against black in specs/004-public-blackboard/research.md R11). */
+.ink-white {
+  color: #ffffff;
+}
+
+.ink-red {
+  color: #ff6b6b;
+}
+
+.ink-orange {
+  color: #ffa94d;
+}
+
+.ink-yellow {
+  color: #ffe066;
+}
+
+.ink-green {
+  color: #69db7c;
+}
+
+.ink-blue {
+  color: #74c0fc;
+}
+
+.ink-pink {
+  color: #faa2c1;
+}
+
+.ink-purple {
+  color: #b197fc;
+}
+
+/* No ancestor in this selector: it would not match the copies that <use> makes for hit areas. */
+polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--pen-width, 6);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Generous invisible targets over each item. A <use> inherits these into its copy of the line. */
+.board .hit {
+  --pen-width: 40;
+  color: transparent;
+}
+
+/* Shows what a click or Enter would erase. */
+.erase:focus-visible {
+  outline: none;
+}
+
+.erase:is(:hover, :focus-visible) .hit {
+  color: rgb(255 255 255 / 45%);
+}
+
+.blackboard:not(:has(.toolbar input[value="erase"]:checked)) :is(.erase, .board-skip) {
+  display: none;
+}
+
+/* The drawing module's layer takes the pointer only for drawing, so that Erase reaches the items.
+   It is always visible, as it holds lines that are not saved yet. */
+#pen-layer {
+  pointer-events: none;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.blackboard:has(.toolbar input[value="draw"]:checked) #pen-layer {
+  pointer-events: auto;
+}
+
+#pen-layer polyline {
+  pointer-events: none;
+}
+
+/* Drawn but refused or not delivered. */
+#pen-layer .not-saved {
+  stroke-dasharray: 2 14;
 }

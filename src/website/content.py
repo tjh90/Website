@@ -38,10 +38,13 @@ HOME: Final = Page(name="home", path="/", title=SITE_TITLE, nav_label="Home")
 ANASCRAMBLE: Final = Page(
     name="anascramble", path="/anascramble", title="Anascramble", nav_label="Anascramble"
 )
+BLACKBOARD: Final = Page(
+    name="blackboard", path="/blackboard", title="Blackboard", nav_label="Blackboard"
+)
 ABOUT: Final = Page(name="about", path="/about", title="About", nav_label="About")
 # Navigation order. The last page (About) is pinned to the bottom of the drawer, so add new
 # pages before it.
-PAGES: Final[tuple[Page, ...]] = (HOME, ANASCRAMBLE, ABOUT)
+PAGES: Final[tuple[Page, ...]] = (HOME, ANASCRAMBLE, BLACKBOARD, ABOUT)
 
 
 def tab_title(title: str) -> str:
@@ -96,6 +99,10 @@ class Icon(StrEnum):
     BOOK = "book.svg"
     FILE_LINES = "file-lines.svg"
     BARS = "bars.svg"
+    PEN = "pen.svg"
+    ERASER = "eraser.svg"
+    TRASH = "trash.svg"
+    USER = "user.svg"
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +128,15 @@ EXTERNAL_LINKS: Final[tuple[ExternalLink, ...]] = (
 
 LICENCE_NAME: Final = "GNU Affero General Public License v3.0"
 LICENCE_URL: Final = "https://www.gnu.org/licenses/agpl-3.0.html"
-COOKIE_STATEMENT: Final = "This site does not use cookies."
+COOKIE_STATEMENT: Final = (
+    "This site uses one cookie, and only if you choose to sign in to the Blackboard. It is sent "
+    "only to that page, lasts up to 7 days and is used only to sign you in and keep you signed in."
+)
+BLACKBOARD_STATEMENT: Final = (
+    "The Blackboard keeps the drawings on it until someone erases them, and does not record who "
+    "made them. Signing in uses Google, which tells this site your email address. The "
+    "site's owner keeps a list of the addresses approved to edit the board."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +148,9 @@ class Credit:
         author: Author or owner.
         work_url: Link to the work or its project, if any.
         licence: Licence name, e.g. "CC BY 4.0", "Public domain".
-        licence_url: Link to the licence text; ``None`` for the public domain.
+        licence_url: Link to the licence text; ``None`` for the public domain. If the licence must
+            accompany the work, this is the copy in ``static/licences``.
+        notice_url: Link to the notice that must accompany the work, if any.
     """
 
     work: str
@@ -141,6 +158,7 @@ class Credit:
     work_url: str | None
     licence: str
     licence_url: str | None
+    notice_url: str | None = None
 
 
 CREDITS: Final[tuple[Credit, ...]] = (
@@ -166,10 +184,18 @@ CREDITS: Final[tuple[Credit, ...]] = (
         licence_url="https://opensource.org/license/0bsd",
     ),
     Credit(
+        work="TeaVM",
+        author="Alexey Andreev",
+        work_url="https://teavm.org",
+        licence="Apache License 2.0",
+        licence_url="/static/licences/teavm-LICENSE.txt",
+        notice_url="/static/licences/teavm-NOTICE.txt",
+    ),
+    Credit(
         work="Rock Salt font",
         author="Sideshow",
         work_url="https://fonts.google.com/specimen/Rock+Salt",
         licence="Apache License 2.0",
-        licence_url="https://www.apache.org/licenses/LICENSE-2.0",
+        licence_url="/static/licences/rock-salt-LICENSE.txt",
     ),
 )

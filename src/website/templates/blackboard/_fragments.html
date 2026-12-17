@@ -1,0 +1,5 @@
+{#- htmx response: the current board and, if there is one, a message (contracts/http.md). -#}
+{% from "blackboard/_parts.html" import board_items, board_poller, board_status %}
+{{ board_items(board.items, oob=true) }}
+{{ board_poller(board.version, oob=true) }}
+{% if message %}{{ board_status(message, oob=true) }}{% endif %}

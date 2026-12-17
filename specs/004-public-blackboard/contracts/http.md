@@ -7,12 +7,11 @@ response that depends on the session also has `Cache-Control: no-store`.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET`, `HEAD /blackboard` | anyone | Full page. `?item=ID` selects an item (editors only; ignored otherwise). |
-| `GET /blackboard/board?version=N` | anyone | Live update. `&item=ID` also refreshes the selection outline. |
-| `GET /blackboard/items/{id}` | editor | Edit panel for an item (htmx) |
-| `POST /blackboard/items` | editor | Add text |
+| `GET`, `HEAD /blackboard` | anyone | Full page |
+| `GET /blackboard/board?version=N` | anyone | Live update |
 | `POST /blackboard/strokes` | editor | Add a stroke (drawing module only) |
-| `POST /blackboard/items/{id}` | editor | Save or remove an item |
+| `POST /blackboard/items/{id}/erase` | editor | Erase an item (htmx) |
+| `POST /blackboard/erase-all` | editor | Erase everything (htmx) |
 | `GET /blackboard/sign-in` | anyone | Redirect to Google |
 | `GET /blackboard/sign-in/callback` | anyone | Finish sign-in, then redirect to `/blackboard` |
 | `POST /blackboard/sign-out` | anyone | Clear the session, then redirect to `/blackboard` |
@@ -20,42 +19,25 @@ response that depends on the session also has `Cache-Control: no-store`.
 ## Checks on every `POST`, in order
 
 1. **Same site**: otherwise `403`.
-2. **Editor**: otherwise `401`, "Sign in to change the board." (or "Your sign-in has expired. Sign in again.").
-3. **Item exists**: otherwise `404`, "That item has already been removed."
+2. **Editor**: otherwise `401`, "Sign in to change the board." (or "Your sign-in has expired. Reload the page to sign in again.").
+3. **Item exists**: otherwise `404`, "That drawing has already been erased."
 4. **Valid input**: otherwise `422` with a message naming the problem.
 
-A refused request never changes the board. Submitted text is always returned in the form, never lost.
+A refused request never changes the board.
 
 ## Responses
 
-### Forms with `HX-Request: true`
+### Erasing
 
-Forms use `hx-swap="none"`. The body is only out-of-band fragments, each replacing the element with its `id`:
-
-| Fragment `id` | Success | Refused |
-|---|---|---|
-| `board-items`, `board-poller` | yes | `404` only |
-| `board-status` | yes (result) | yes (message) |
-| `add-text` | yes, empty (adding) | not sent, so typed text stays |
-| `edit-panel` | yes: refreshed (save) or empty (remove) | `404`: empty; otherwise not sent |
-| `board-selection` | yes | `404`: empty |
-
-### Forms without `HX-Request`
-
-- Success: `303` to `/blackboard`, with `?item=ID` after a save.
-- Refused: the full page with the status above, the message, and the submitted values still in the form.
+Success and refusal (`401`, `404`) both return only out-of-band fragments, each replacing the element with its
+`id`: `board-items`, `board-poller` and `board-status` (the result or the reason). The controls use
+`hx-swap="none"`. They are not forms and do nothing without JavaScript, when nothing can be drawn either.
 
 ### `GET /blackboard/board`
 
 - `204` if `version` equals the current version.
-- Otherwise `200` with `board-items`, `board-poller` (new version) and, if `item` was given,
-  `board-selection`. It never includes forms, so it cannot disturb typing. A missing or invalid `version`
-  counts as out of date.
-
-### `GET /blackboard/items/{id}`
-
-`200` with the edit panel and `board-selection`; `401` or `404` with `board-status` as above. Without
-`HX-Request`, redirects to `/blackboard?item=ID`.
+- Otherwise `200` with `board-items` and `board-poller` (new version). It never includes the toolbar or the
+  status line, so it cannot disturb them. A missing or invalid `version` counts as out of date.
 
 ### `POST /blackboard/strokes`
 

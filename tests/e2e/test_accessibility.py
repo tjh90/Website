@@ -4,7 +4,11 @@ from typing import Literal
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
-from playwright.sync_api import Browser, Page
+from playwright.sync_api import Browser, Page, expect
+
+from tests.blackboard_helpers import sign_in
+from website.blackboard.board import Colour, new_stroke
+from website.blackboard.store import BoardStore
 
 _AXE = Axe()
 _BLOCKING_IMPACTS = {"serious", "critical"}
@@ -73,4 +77,35 @@ def test_anascramble_no_serious_violations(
         page.locator("#solution").press_sequentially("tt")
         page.locator("#scramble text.dimmed").nth(1).wait_for()
     _assert_no_blocking_violations(page)
+    context.close()
+
+
+@pytest.mark.parametrize("color_scheme", ["light", "dark"])
+@pytest.mark.parametrize("state", ["empty", "visitor", "editor", "erasing"])
+def test_blackboard_no_serious_violations(
+    browser: Browser,
+    base_url: str,
+    live_board: BoardStore,
+    color_scheme: Literal["light", "dark"],
+    state: str,
+) -> None:
+    """The Blackboard passes axe and never scrolls sideways (feature 004 SC-007, SC-008)."""
+    if state != "empty":
+        for row, colour in enumerate(Colour):
+            y = 20 + row * 100
+            live_board.add(new_stroke(points=f"100,{y} 1200,{y + 60}", colour=colour))
+    context = browser.new_context(
+        base_url=base_url, color_scheme=color_scheme, viewport={"width": 320, "height": 700}
+    )
+    if state in {"editor", "erasing"}:
+        sign_in(context)
+    page = context.new_page()
+    page.goto("/blackboard")
+    if state in {"editor", "erasing"}:
+        page.locator("html[data-pen=ready]").wait_for(state="attached")
+    if state == "erasing":
+        page.get_by_role("radio", name="Erase", exact=True).check()
+        expect(page.get_by_role("link", name="Erase purple drawing")).to_be_visible()
+    _assert_no_blocking_violations(page)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     context.close()

@@ -28,3 +28,10 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+  - package-ecosystem: "maven"
+    directory: "/blackboard-pen"
+    schedule:
+      interval: "weekly"
+    groups:
+      maven:
+        patterns: ["*"]
