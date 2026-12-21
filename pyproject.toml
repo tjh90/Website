@@ -9,13 +9,13 @@ authors = [{ name = "tjh90" }]
 requires-python = ">=3.15"
 dependencies = [
     "authlib>=1.9.12",
-    "fastapi>=0.168.1",
+    "fastapi>=0.168.3",
     "httpx2>=2.18.1",
     "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "pydantic-settings>=2.16.4",
-    "python-multipart>=0.0.34",
-    "uvicorn[standard]>=0.57.0",
+    "python-multipart>=0.0.36",
+    "uvicorn[standard]>=0.58.0",
 ]
 
 [project.scripts]
@@ -23,7 +23,7 @@ website = "website.__main__:main"
 website-board = "website.blackboard.admin:main"
 
 [build-system]
-requires = ["uv_build>=0.13.15,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
@@ -31,8 +31,8 @@ dev = [
     "axe-playwright-python>=0.1.10",
     "pytest>=9.2.0",
     "pytest-playwright>=0.10.0",
-    "ruff>=0.17.7",
-    "ty>=1.4.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 [tool.ruff]
