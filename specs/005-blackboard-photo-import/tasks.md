@@ -92,14 +92,14 @@ board, and see in a second browser only the imported, readable drawing.
 
 ### Tests for User Story 1
 
-- [ ] T012 [P] [US1] Create `tests/unit/test_tracing.py` with a helper that draws the resulting items as a mask and compares it with the true marks, allowing a few units of tolerance. For the generated blackboard: at least 90% of the true marks are covered; the thick word is covered in full, not broken up; every point is on the board; every item has 1–500 points; a line needing more than 500 points becomes several items sharing end points; a dot becomes an item; a blank photo gives no items; the same photo always gives the same items.
+- [X] T012 [P] [US1] Create `tests/unit/test_tracing.py` with a helper that draws the resulting items as a mask and compares it with the true marks, allowing a few units of tolerance. For the generated blackboard: at least 90% of the true marks are covered; the thick word is covered in full, not broken up; every point is on the board; every item has 1–500 points; a line needing more than 500 points becomes several items sharing end points; a dot becomes an item; a blank photo gives no items; the same photo always gives the same items.
 - [ ] T013 [P] [US1] Create `tests/unit/test_previews.py`: tokens are unguessable and unique; only the same email address can get, take or discard a preview; a newer one replaces that editor's older one; taking it twice returns nothing the second time; a preview put back can be taken again; it is gone after 1 hour (inject the clock or timer).
 - [ ] T014 [P] [US1] Create `tests/integration/test_import.py` for [contracts/http.md](contracts/http.md): the full flow by plain form posts and redirects; the board is unchanged until "replace"; it holds exactly the previewed items afterwards; cancel leaves it unchanged; every `POST` from another site gives `403`, and from a visitor, an expired session or a withdrawn editor gives `401`, with the board unchanged; the pages redirect visitors to `/blackboard`; someone else's, used and unknown tokens all give the same response; a missing `Content-Length` gives `411`; an oversized or unauthorised upload is refused without its body being read (use an ASGI `receive` that fails if called); a failure in `BoardStore.replace` gives `500`, an unchanged board and a preview that can be used again; the upload's temporary file is closed after success and after every kind of failure (FR-006); `Cache-Control: no-store` throughout.
 - [ ] T015 [P] [US1] Create `tests/e2e/test_import.py`: choose a file, see the progress bar while the server is held up, reach the preview, replace, and see a second browser's board change without a reload and without ever showing a mixture; cancel; erase one imported stroke; draw afterwards; the whole flow with JavaScript off. Mark the main flow `firefox`.
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Create `src/website/blackboard/tracing.py`: `trace(picture) -> tuple[Item, ...]`, pure and without web or storage imports, following [research.md R4](research.md#r4-conversion-pipeline). For this story, light marks on dark, every item white and of pen thickness. Depends on T008, T011 and T012.
+- [X] T016 [US1] Create `src/website/blackboard/tracing.py`: `trace(picture) -> tuple[Item, ...]`, pure and without web or storage imports, following [research.md R4](research.md#r4-conversion-pipeline). For this story, light marks on dark, every item white and of pen thickness. Depends on T008, T011 and T012.
   - Background: blur (sigma 2), shrink to 1/8, median over 61 pixels (about 240 board units), enlarge.
   - Contrast: brightness minus background, computed in floating point. Thresholds 1.0 and 0.6 × Otsu, keeping weak areas joined to strong ones; close with a 5-pixel ellipse; smooth (sigma 1.5).
   - Drop areas under 60 pixels. Thin with `cv2.ximgproc.thinning`.
@@ -132,13 +132,13 @@ them with the known marks.
 
 ### Tests for User Story 2
 
-- [ ] T024 [P] [US2] Extend `tests/unit/test_tracing.py`: at least 95% of items have the right colour (SC-002); the thick word's items are thicker than the thin words' in about the right proportion, and all are 1–40; no item lies on a smear or in glare away from writing; specks are at most 10% of items (SC-003); the dot of "!" is kept; wide and tall photos both start at the top left, unstretched, and leave the rest empty; marks along the photo's edge are dropped, while writing that merely touches the edge is kept.
+- [X] T024 [P] [US2] Extend `tests/unit/test_tracing.py`: at least 95% of items have the right colour (SC-002); the thick word's items are thicker than the thin words' in about the right proportion, and all are 1–40; no item lies on a smear or in glare away from writing; specks are at most 10% of items (SC-003); the dot of "!" is kept; wide and tall photos both start at the top left, unstretched, and leave the rest empty; marks along the photo's edge are dropped, while writing that merely touches the edge is kept.
 
 ### Implementation for User Story 2
 
-- [ ] T025 [US2] In `src/website/blackboard/tracing.py`, set each item's colour from the median colour along its path: white below a small colourfulness limit (0.2 in the spike), otherwise the nearest palette hue ([R5](research.md#r5-colours)). Depends on T016 and T024.
-- [ ] T026 [US2] In `src/website/blackboard/tracing.py`, set each item's thickness to twice the median of the distance transform along its path, in board units, limited to "1–40". Depends on T025.
-- [ ] T027 [US2] In `src/website/blackboard/tracing.py`, filter noise: keep a small mark (under 4 pen widths across) only if it is within 8 pen widths of a large one and has the same palette colour; drop long marks that run along the photo's edge (new, not tried in the spike). Depends on T025.
+- [X] T025 [US2] In `src/website/blackboard/tracing.py`, set each item's colour from the median colour along its path: white below a small colourfulness limit (0.2 in the spike), otherwise the nearest palette hue ([R5](research.md#r5-colours)). Depends on T016 and T024.
+- [X] T026 [US2] In `src/website/blackboard/tracing.py`, set each item's thickness to twice the median of the distance transform along its path, in board units, limited to "1–40". Depends on T025.
+- [X] T027 [US2] In `src/website/blackboard/tracing.py`, filter noise: keep a small mark (under 4 pen widths across) only if it is within 8 pen widths of a large one and has the same palette colour; drop long marks that run along the photo's edge (new, not tried in the spike). Depends on T025.
 
 **Checkpoint**: Compare by hand with the owner's blackboard photo: right colours, thick lettering kept thick, dots of "i"s kept, few
 specks and no smudge lines.
@@ -153,13 +153,13 @@ specks and no smudge lines.
 
 ### Tests for User Story 3
 
-- [ ] T028 [P] [US3] Extend `tests/unit/test_tracing.py` with generated paper, plain and ruled: recognised as paper, and blackboards still as blackboards, including one with strong glare; at least 90% of true marks covered, including faint ink; black becomes white, and blue and red keep their hue; the shadow, stains and dark edge sliver give no items; thick dark lines are solid, not outlines (guards against the overflow in R4).
+- [X] T028 [P] [US3] Extend `tests/unit/test_tracing.py` with generated paper, plain and ruled: recognised as paper, and blackboards still as blackboards, including one with strong glare; at least 90% of true marks covered, including faint ink; black becomes white, and blue and red keep their hue; the shadow, stains and dark edge sliver give no items; thick dark lines are solid, not outlines (guards against the overflow in R4).
 - [ ] T029 [P] [US3] Extend `tests/e2e/test_import.py`: a paper photo gives light strokes on a black board, in the preview and after replacing.
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] In `src/website/blackboard/tracing.py`, detect the polarity: compare the number of strongly lighter and strongly darker pixels; if neither is 3 times the other, use the background's brightness. Depends on T027 and T028.
-- [ ] T031 [US3] In `src/website/blackboard/tracing.py`, add the paper settings as a second named set of constants: contrast as the fraction of the background's light absorbed, thresholds 0.8 and 0.5 × Otsu, and colours divided by the background before matching. The blackboard's settings and results must not change. Depends on T030.
+- [X] T030 [US3] In `src/website/blackboard/tracing.py`, detect the polarity: compare the number of strongly lighter and strongly darker pixels; if neither is 3 times the other, use the background's brightness. Depends on T027 and T028.
+- [X] T031 [US3] In `src/website/blackboard/tracing.py`, add the paper settings as a second named set of constants: contrast as the fraction of the background's light absorbed, thresholds 0.8 and 0.5 × Otsu, and colours divided by the background before matching. The blackboard's settings and results must not change. Depends on T030.
 
 **Checkpoint**: Try by hand with the owner's paper photo: every line readable and no line at the left edge.
 
