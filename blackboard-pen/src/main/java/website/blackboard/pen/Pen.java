@@ -1,22 +1,19 @@
 package website.blackboard.pen;
 
-import org.teavm.jso.dom.events.Event;
 import org.teavm.jso.dom.xml.Element;
 
 /**
- * Follows the mouse, finger or stylus on the Blackboard.
+ * Draws on the Blackboard.
  *
  * <p>Draws a line and sends it to the site, which decides whether to keep it. The page gives this
  * its layer of the board only while the Draw tool is chosen.
  */
-public final class Pen {
+final class Pen implements Drag.Handler {
     private static final int MIN_STEP = 3;
     private static final int MAX_POINTS = 500;
-    private static final int NO_POINTER = -1;
 
     private final StrokeQueue queue = new StrokeQueue();
-
-    private int pointerId = NO_POINTER;
+    private final Drag drag = new Drag(this);
 
     private Element line;
     private String colour = "";
@@ -24,35 +21,18 @@ public final class Pen {
     private int count;
     private Board.Point last;
 
-    private Pen() {}
-
-    /**
-     * Starts listening. Runs once for each full page load.
-     *
-     * @param arguments unused
-     */
-    public static void main(String[] arguments) {
-        var pen = new Pen();
-        var document = Board.document();
-        document.addEventListener("pointerdown", pen::press);
-        document.addEventListener("pointermove", pen::move);
-        document.addEventListener("pointerup", pen::release);
-        document.addEventListener("pointercancel", pen::release);
-        document.getDocumentElement().setAttribute("data-pen", "ready");
+    /** Starts listening. */
+    void listen() {
+        drag.listen();
     }
 
-    private void press(Event event) {
-        var pointer = (PointerEvent) event;
-        var layer = Board.penLayer();
-        if (layer == null || event.getTarget() != layer) {
-            return;
-        }
-        if (!pointer.isPrimary() || pointer.getButton() != 0) {
-            return;
-        }
-        finish();
-        pointerId = pointer.getPointerId();
-        ((CapturingElement) (Object) layer).setPointerCapture(pointerId);
+    @Override
+    public boolean accepts(Element target) {
+        return target == Board.penLayer();
+    }
+
+    @Override
+    public void press(Element layer, PointerEvent pointer) {
         colour = Board.colour();
         points = new StringBuilder();
         count = 0;
@@ -62,30 +42,20 @@ public final class Pen {
         draw(pointer);
     }
 
-    private void move(Event event) {
-        var pointer = (PointerEvent) event;
-        if (pointer.getPointerId() != pointerId) {
-            return;
-        }
-
-        // Firefox does not report a release outside its window, only movement with nothing pressed.
-        if (pointer.getButtons() == 0) {
-            finish();
-        } else {
-            draw(pointer);
-        }
+    @Override
+    public void move(PointerEvent pointer) {
+        draw(pointer);
     }
 
-    private void release(Event event) {
-        if (((PointerEvent) event).getPointerId() == pointerId) {
-            finish();
-        }
+    @Override
+    public void release() {
+        queue.add(line, points.toString(), colour);
     }
 
     private void draw(PointerEvent pointer) {
         var point = Board.locate(pointer);
         if (point == null) {
-            finish();
+            drag.stop();
             return;
         }
         if (last != null
@@ -103,15 +73,7 @@ public final class Pen {
         // A line needs two points to be visible; repeating the first shows a dot.
         line.setAttribute("points", count == 1 ? points + " " + points : points.toString());
         if (count == MAX_POINTS) {
-            finish();
-        }
-    }
-
-    private void finish() {
-        pointerId = NO_POINTER;
-        if (line != null) {
-            queue.add(line, points.toString(), colour);
-            line = null;
+            drag.stop();
         }
     }
 }

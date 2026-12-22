@@ -63,10 +63,10 @@ final class Board {
         if (layer == null) {
             return null;
         }
-        var box = layer.getBoundingClientRect();
-        double x = (event.getClientX() - box.getLeft()) * (double) WIDTH / box.getWidth();
-        double y = (event.getClientY() - box.getTop()) * (double) HEIGHT / box.getHeight();
-        return new Point(Math.clamp(Math.round(x), 0, WIDTH), Math.clamp(Math.round(y), 0, HEIGHT));
+        var position = Position.of(event, layer);
+        return new Point(
+                Math.clamp(Math.round(position.x() * WIDTH), 0, WIDTH),
+                Math.clamp(Math.round(position.y() * HEIGHT), 0, HEIGHT));
     }
 
     /**
