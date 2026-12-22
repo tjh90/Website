@@ -34,8 +34,9 @@ CI and in Docker, and keeps the stack current.
 - **Pointer-input exception**: where a feature needs continuous pointer input (e.g. freehand
   drawing) that native HTML and HTMX cannot provide, it MAY use a client-side module written in
   Java and compiled to JavaScript with TeaVM. Such a module:
-  - MUST only capture pointer input, preview it and submit the result. Validation, storage and all
-    other business logic MUST stay in Python on the server.
+  - MUST only capture pointer input, preview it and submit the result. Where the input is made on a
+    file that the visitor has chosen, it MAY also show that file on the page, from the device.
+    Validation, storage and all other business logic MUST stay in Python on the server.
   - MUST NOT contain JavaScript embedded in the Java source (e.g. TeaVM's `@JSBody`).
   - MUST be loaded only on the pages that need it, which MUST keep working without it apart from
     the pointer input itself.
@@ -177,4 +178,4 @@ push and pull request to the default branch (using `astral-sh/setup-uv`):
   page's Credits section. `README.md`
   MUST be kept current with build, test and deployment instructions.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-17
+**Version**: 1.2.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-22
