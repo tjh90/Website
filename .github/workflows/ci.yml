@@ -118,6 +118,10 @@ jobs:
           file: build/Dockerfile
           target: website-run
           push: false
+          load: true
+          tags: website
           build-args: WEBSITE_REVISION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Check that OpenCV loads
+        run: docker run --rm website python -c "import cv2; cv2.ximgproc.thinning"

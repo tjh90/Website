@@ -105,6 +105,7 @@ def test_icon_members() -> None:
         "ERASER": "eraser.svg",
         "TRASH": "trash.svg",
         "USER": "user.svg",
+        "IMAGE": "image.svg",
     }
 
 

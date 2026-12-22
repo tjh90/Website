@@ -782,6 +782,7 @@ html[data-pen="ready"] .pen-note,
   inset: 0;
   width: 100%;
   height: 100%;
+  stroke-width: 6; /* PEN_THICKNESS. An item of another thickness has its own. */
 }
 
 /* Palette (contrast against black in specs/004-public-blackboard/research.md R11). */
@@ -821,15 +822,14 @@ html[data-pen="ready"] .pen-note,
 polyline {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--pen-width, 6);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 /* Generous invisible targets over each item. A <use> inherits these into its copy of the line. */
 .board .hit {
-  --pen-width: 40;
   color: transparent;
+  stroke-width: 40;
 }
 
 /* Shows what a click or Enter would erase. */

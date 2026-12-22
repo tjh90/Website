@@ -1,6 +1,9 @@
 {#- Everything on the board, as the contents of #board-items. Rendered once for each version of the
     board and then shared (website.blackboard.view), so nothing here may depend on the request. -#}
 
+{#- The thickness that the stylesheet gives to every line (website.blackboard.board). -#}
+{% set PEN_THICKNESS = 6 %}
+
 {#- A stroke of one point is repeated: a line needs two points to be drawn, here as a dot. -#}
 {% macro _path(points) -%}
 {% for x, y in points %}{{ x }},{{ y }}{% if not loop.last %} {% endif %}{% endfor %}{% if points | length == 1 %} {{ points[0][0] }},{{ points[0][1] }}{% endif %}
@@ -9,7 +12,7 @@
 {#- Editors also get a link over each item that erases it. CSS shows the links only while Erase is
     chosen. The .hit shape is transparent and generous, so that thin lines can be clicked. -#}
 {%- for item in items %}
-<g id="item-{{ item.id }}" class="item ink-{{ item.colour }}"><polyline id="line-{{ item.id }}" role="img" aria-label="{{ item.label }}" points="{{ _path(item.points) }}"/>
+<g id="item-{{ item.id }}" class="item ink-{{ item.colour }}"{% if item.thickness != PEN_THICKNESS %} stroke-width="{{ item.thickness }}"{% endif %}><polyline id="line-{{ item.id }}" role="img" aria-label="{{ item.label }}" points="{{ _path(item.points) }}"/>
 {%- if editing %}<a id="erase-{{ item.id }}" class="erase" href="/blackboard" aria-label="Erase {{ item.label | lower }}" hx-post="/blackboard/items/{{ item.id }}/erase" hx-swap="none"><use class="hit" href="#line-{{ item.id }}"/></a>{% endif -%}
 </g>
 {%- endfor %}

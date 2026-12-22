@@ -103,6 +103,7 @@ class Icon(StrEnum):
     ERASER = "eraser.svg"
     TRASH = "trash.svg"
     USER = "user.svg"
+    IMAGE = "image.svg"
 
 
 @dataclass(frozen=True, slots=True)

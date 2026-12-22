@@ -8,7 +8,9 @@ import pytest
 
 import website
 from website.blackboard.board import (
+    MAX_ITEMS,
     MAX_POINTS,
+    PEN_THICKNESS,
     UNSAVED_ID,
     BoardError,
     Colour,
@@ -59,6 +61,17 @@ def test_new_stroke() -> None:
     stroke = new_stroke(points="30,10 10,40", colour="red")
     assert stroke == Item(UNSAVED_ID, Colour.RED, ((30, 10), (10, 40)))
     assert stroke.label == "Red drawing"
+    assert stroke.thickness == PEN_THICKNESS == 6
+
+
+def test_limits() -> None:
+    """The board holds 2,000 items, and matches the thickness in the stylesheet and template."""
+    assert MAX_ITEMS == 2000
+    root = Path(website.__file__).parent
+    css = (root / "static/css/site.css").read_text(encoding="utf-8")
+    assert re.search(rf"\.board-layer \{{[^}}]*stroke-width: {PEN_THICKNESS};", css)
+    items = (root / "templates/blackboard/_items.html").read_text(encoding="utf-8")
+    assert f"set PEN_THICKNESS = {PEN_THICKNESS} %" in items
 
 
 def test_palette_is_readable_on_black() -> None:
