@@ -40,8 +40,8 @@ Checks, in order. The first three happen before the body is read
 | Preview or replace, with a token that is unknown, used, expired or someone else's | `303` to `/blackboard/import?notice=preview-gone`: "That preview has expired or has already been used. Upload the photo again." |
 | Replace | `303` to `/blackboard?notice=imported`: "Your photo is on the board." |
 | Replace, when saving fails | `500`, the preview page with "The board couldn't be replaced. Nothing has changed. Please try again." |
-| Replace, not signed in or no longer approved | `401`, the upload page with the usual message |
-| Cancel, whether or not the preview still exists | `303` to `/blackboard` |
+| Replace or cancel, not signed in or no longer approved | `401`, the upload page with the usual message |
+| Cancel, by an editor, whether or not the preview still exists | `303` to `/blackboard` |
 
 The same response is given for someone else's token as for an unknown one. Visitors receive the new board through
 `GET /blackboard/board`, unchanged.

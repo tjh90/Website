@@ -40,7 +40,7 @@ def _status(html: str) -> str:
 def _controls(html: str) -> list[str]:
     """The names of the toolbar's controls, apart from signing in and out."""
     tools = html[html.index('id="tools"') : html.index('class="toolbar-messages"')]
-    return re.findall(r'<(?:input|button)\b[^>]*\baria-label="([^"]+)"', tools)
+    return re.findall(r'<(?:input|button|a)\b[^>]*\baria-label="([^"]+)"', tools)
 
 
 # Viewing
@@ -96,7 +96,8 @@ def test_editor_page(editor_client: TestClient, board: BoardStore) -> None:
 def test_toolbar_is_the_same_for_everyone(client: TestClient, editor_client: TestClient) -> None:
     """Visitors see every control that editors do, disabled (FR-012)."""
     visitor, editor = (c.get("/blackboard").text for c in (client, editor_client))
-    names = ["Draw", "Erase", "Erase everything", *(name.capitalize() for name in _PALETTE)]
+    tools = ["Draw", "Erase", "Erase everything", "Import a photo"]
+    names = [*tools, *(name.capitalize() for name in _PALETTE)]
     assert _controls(visitor) == _controls(editor) == names
     assert len(re.findall(r"<fieldset[^>]* disabled>", visitor)) == 2
     assert not re.search(r"<fieldset[^>]* disabled>", editor)

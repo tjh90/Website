@@ -81,7 +81,11 @@ opencv-contrib-python-headless 5.1.0.95). None of that code is in the repository
   - The background window must be wide. At 120 board units, thick lettering filled most of it, was taken for
     background and fell apart; 240 fixed that. Neither real photo showed this, but a generated one did (R14).
   - With the wider window, a dark sliver at the edge of the paper photo became a long line, hence the edge rule in
-    step 6. That rule has not been tried yet.
+    step 6. The rule removed it, and kept writing that runs off the edge.
+  - **A blackboard with only smears needs a floor.** Its automatic threshold fell to 25 of 255, so smears were traced.
+    Clear chalk measured about 85, so nothing below 45 now counts on a blackboard (30 on paper).
+  - As built, on the PC: the blackboard photo gives 42 strokes and the paper photo 63, in about 1 s and 0.5 s. A generated
+    board photographed at an angle kept 95% of its writing.
   - Contrast ratios must be computed in floating point. A 16-bit overflow turned thick lines into outlines.
 - **Alternatives considered**: tracing outlines and filling them (faithful, but not strokes, and not a line that the
   board can hold); a single fixed threshold (fails with uneven light).

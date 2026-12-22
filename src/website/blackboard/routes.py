@@ -31,6 +31,7 @@ _PATH: Final = "/blackboard"
 _NOTICES: Final[dict[str, str]] = {
     "not-approved": "That Google account isn't approved to edit this board.",
     "sign-in-failed": "Sign-in didn't finish. Please try again.",
+    "imported": "Your photo is on the board.",
 }
 
 router: Final[APIRouter] = APIRouter(include_in_schema=False)
@@ -48,7 +49,7 @@ class AddStrokeForm(BaseModel):
     colour: str = ""
 
 
-def _store(request: Request) -> BoardStore:
+def board_store(request: Request) -> BoardStore:
     """Get the application's board.
 
     Args:
@@ -74,7 +75,7 @@ def _render_board(request: Request, editor: str | None) -> RenderedBoard:
     return view.render(editing=editor is not None)
 
 
-def _uncached(response: Response) -> Response:
+def uncached(response: Response) -> Response:
     """Stop a response that depends on the session or the board from being reused.
 
     Args:
@@ -102,12 +103,10 @@ def _board_response(request: Request, *, status_code: int = 200, message: str = 
         "board": _render_board(request, current_editor(request)),
         "message": message,
     }
-    return _uncached(
-        render(request, "blackboard/_fragments.html", context, status_code=status_code)
-    )
+    return uncached(render(request, "blackboard/_fragments.html", context, status_code=status_code))
 
 
-def _sign_in_message(request: Request) -> str | None:
+def sign_in_message(request: Request) -> str | None:
     """Explain why a request may not change the board.
 
     Args:
@@ -144,7 +143,7 @@ def blackboard(request: Request, notice: str = "") -> Response:
         "message": _NOTICES.get(notice, ""),
         "colours": list(Colour),
     }
-    return _uncached(render(request, "blackboard.html", context))
+    return uncached(render(request, "blackboard.html", context))
 
 
 @router.get(f"{_PATH}/board", response_class=HTMLResponse)
@@ -158,8 +157,8 @@ def board_update(request: Request, version: str = "") -> Response:
     Returns:
         The new board, or an empty 204 response if the page is up to date.
     """
-    if version == str(_store(request).version()):
-        return _uncached(Response(status_code=204))
+    if version == str(board_store(request).version()):
+        return uncached(Response(status_code=204))
     return _board_response(request)
 
 
@@ -176,10 +175,10 @@ def add_stroke(request: Request, form: Annotated[AddStrokeForm, Form()]) -> Plai
     Returns:
         The new item's id, or the reason it was refused.
     """
-    if problem := _sign_in_message(request):
+    if problem := sign_in_message(request):
         return PlainTextResponse(problem, status_code=401)
     try:
-        item = _store(request).add(new_stroke(points=form.points, colour=form.colour))
+        item = board_store(request).add(new_stroke(points=form.points, colour=form.colour))
     except BoardError as error:
         return PlainTextResponse(error.message, status_code=422)
     return PlainTextResponse(str(item.id), status_code=201)
@@ -200,9 +199,9 @@ def erase_item(request: Request, item_id: int) -> Response:
     Returns:
         The updated board, or a refusal.
     """
-    if problem := _sign_in_message(request):
+    if problem := sign_in_message(request):
         return _board_response(request, status_code=401, message=problem)
-    if not _store(request).remove(item_id):
+    if not board_store(request).remove(item_id):
         message = "That drawing has already been erased."
         return _board_response(request, status_code=404, message=message)
     return _board_response(request, message="Erased.")
@@ -220,14 +219,14 @@ def erase_all(request: Request) -> Response:
     Returns:
         The empty board, or a refusal.
     """
-    if problem := _sign_in_message(request):
+    if problem := sign_in_message(request):
         return _board_response(request, status_code=401, message=problem)
-    _store(request).clear()
+    board_store(request).clear()
     return _board_response(request, message="Erased everything.")
 
 
-def _back_to_board(notice: str | None = None) -> RedirectResponse:
-    """Return to the board after signing in or out.
+def back_to_board(notice: str | None = None) -> RedirectResponse:
+    """Return to the board from another page.
 
     Args:
         notice: Code of a message to show.
@@ -268,7 +267,7 @@ def _sign_in_failed(request: Request, error: Exception) -> RedirectResponse:
     """
     _LOGGER.warning("Google sign-in did not finish: %s", type(error).__name__)
     request.session.clear()
-    return _back_to_board("sign-in-failed")
+    return back_to_board("sign-in-failed")
 
 
 @router.get(f"{_PATH}/sign-in")
@@ -286,7 +285,7 @@ async def sign_in(
     """
     callback = str(request.url_for("blackboard_sign_in_callback"))
     try:
-        return _uncached(await google.authorize_redirect(request, callback))
+        return uncached(await google.authorize_redirect(request, callback))
     except (AuthlibBaseError, httpx2.HTTPError, ValueError) as error:
         return _sign_in_failed(request, error)
 
@@ -313,9 +312,9 @@ async def sign_in_callback(
     )
     request.session.clear()
     if email is None:
-        return _back_to_board("not-approved")
+        return back_to_board("not-approved")
     request.session.update(email=email, signed_in_at=int(time.time()))
-    return _back_to_board()
+    return back_to_board()
 
 
 @router.post(f"{_PATH}/sign-out", dependencies=[Depends(require_same_site), Depends(_google)])
@@ -329,4 +328,4 @@ def sign_out(request: Request) -> RedirectResponse:
         The redirect to the board.
     """
     request.session.clear()
-    return _back_to_board()
+    return back_to_board()

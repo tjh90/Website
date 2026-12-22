@@ -13,7 +13,7 @@ keeps approved people signed in to the Blackboard; visitors who don't sign in ge
 |-------|------|-------------|
 | `/` | Home | Landing page with external links (GitHub, PhD thesis, published paper) and a painting |
 | `/anascramble` | Anascramble | Anagram solving aid: scrambles letters and tracks a partial solution |
-| `/blackboard` | Blackboard | Shared board that anyone can view; approved people sign in with Google to draw and erase |
+| `/blackboard` | Blackboard | Shared board that anyone can view; approved people sign in with Google to draw, erase and import photos of handwriting |
 | `/about` | About | Licence, source code link, and running revision, cookie statement and credits |
 
 ## Prerequisites

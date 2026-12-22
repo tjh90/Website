@@ -238,3 +238,16 @@ def all_marks(words: Iterable[Word], shape: tuple[int, ...]) -> Mask:
     for word in words:
         marks |= word.marks
     return marks
+
+
+@cache
+def simple_photo() -> bytes:
+    """Make a small photo that is quick to trace.
+
+    Returns:
+        A PNG file with a white line above a thicker red one, on black.
+    """
+    picture = np.zeros((450, 600, 3), np.uint8)
+    cv2.line(picture, (100, 100), (500, 100), (240, 240, 240), 4)
+    cv2.line(picture, (100, 300), (400, 300), (230, 60, 60), 12)
+    return encode(picture, "PNG")

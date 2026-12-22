@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "blackboard/_parts.html" import LAYER %}
+{% set page_title = "Check your import" %}
+{% set current_page = "blackboard" %}
+{% block content %}
+<div class="board-import">
+  <p id="replace-warning">Replacing removes everything on the board, for everyone. This can't be undone.</p>
+  <p id="import-status" class="import-status" role="alert">{{ message }}</p>
+  <div class="import-choices">
+    <form method="post" action="/blackboard/import/{{ token }}/replace" hx-disable="find button">
+      <button class="primary-button" type="submit" aria-describedby="replace-warning">Replace board</button>
+    </form>
+    <form method="post" action="/blackboard/import/{{ token }}/cancel" hx-disable="find button">
+      <button class="secondary-button" type="submit">Cancel</button>
+    </form>
+  </div>
+  <div class="board">
+    <svg id="import-preview" class="board-layer" {{ LAYER }} role="img" aria-label="Preview of the imported drawing">{% include "blackboard/_items.html" %}</svg>
+  </div>
+</div>
+{% endblock %}
