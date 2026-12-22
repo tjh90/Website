@@ -123,14 +123,15 @@ def blackboard(*, blank: bool = False) -> Sample:
     picture += _noise(random, shape, 3)[..., None] * 3
     glare = np.exp(-(((columns - 1900) / 900) ** 2 + ((rows - 900) / 900) ** 2))
     picture += glare[..., None] * np.array([75, 68, 60], np.float32)
-    grain = np.clip(0.5 + 0.5 * _noise(random, shape, 8), 0, 1)
+    haze = np.zeros(shape, np.float32)
     for _ in range(12):
         smear = np.zeros(shape, np.float32)
         start = random.integers(0, (1900, 2000))
         end = start + random.integers(-700, 700, 2)
         cv2.line(smear, start.tolist(), end.tolist(), 1, int(random.integers(30, 140)))
-        smear = cv2.GaussianBlur(smear, (0, 0), 18) * grain * random.uniform(12, 38)
-        picture += smear[..., None]
+        haze += smear * random.uniform(12, 38)
+    grain = np.clip(0.5 + 0.5 * _noise(random, shape, 8), 0, 1)
+    picture += (cv2.GaussianBlur(haze, (0, 0), 18) * grain)[..., None]
     if blank:
         return Sample(_finish(random, picture), ())
     words: list[Word] = []
@@ -145,13 +146,14 @@ def blackboard(*, blank: bool = False) -> Sample:
         cover = (marks * chalk)[..., None]
         picture = picture * (1 - cover) + cover * np.array(_CHALK[colour], np.float32)
     for _ in range(26):
-        speck = np.zeros(shape, np.float32)
-        centre = random.integers(0, (1900, 2000)).tolist()
+        speck = np.zeros((80, 80), np.float32)
+        x, y = random.integers(0, (1820, 1920)).tolist()
         axes = (int(random.integers(3, 16)), int(random.integers(2, 8)))
-        cv2.ellipse(speck, centre, axes, float(random.integers(180)), 0, 360, 1, -1)
+        cv2.ellipse(speck, (40, 40), axes, float(random.integers(180)), 0, 360, 1, -1)
         cover = cv2.GaussianBlur(speck, (0, 0), 1.5)[..., None] * random.uniform(0.5, 1)
         speck_colour = np.array(_SPECKS[random.integers(len(_SPECKS))], np.float32)
-        picture = picture * (1 - cover) + cover * speck_colour
+        area = picture[y : y + 80, x : x + 80]
+        area[:] = area * (1 - cover) + cover * speck_colour
     return Sample(_finish(random, picture), tuple(words))
 
 
