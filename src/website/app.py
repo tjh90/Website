@@ -1,5 +1,6 @@
 """Application factory and middleware."""
 
+from os import PathLike, stat_result
 from pathlib import Path
 from typing import Final
 
@@ -37,6 +38,36 @@ SECURITY_HEADERS: Final[dict[str, str]] = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
 }
+
+
+class _CurrentStaticFiles(StaticFiles):
+    """Static files that browsers check for updates each time they use their own copy.
+
+    Otherwise browsers choose how long to keep a file, and may show an updated page with old styles
+    or scripts. A file that has not changed is not sent again.
+    """
+
+    def file_response(
+        self,
+        full_path: str | PathLike[str],
+        stat_result: stat_result,
+        scope: Scope,
+        status_code: int = 200,
+    ) -> Response:
+        """Respond with a file, or say that the browser's copy is current.
+
+        Args:
+            full_path: Where the file is.
+            stat_result: The file's size and times.
+            scope: The ASGI connection scope.
+            status_code: HTTP status code.
+
+        Returns:
+            The response.
+        """
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 class SecurityHeadersMiddleware:
@@ -106,7 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.board_view = BoardView(app.state.board)
     app.state.previews = Previews()
     app.state.google = create_google_client(settings)
-    app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+    app.mount("/static", _CurrentStaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(routes.router)
     app.include_router(blackboard_routes.router)
     app.include_router(import_routes.router)

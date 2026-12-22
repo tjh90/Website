@@ -134,7 +134,7 @@ def test_import_no_serious_violations(
         (b"not a photo", "Import a photo"),
         (simple_photo(), "Check your import"),
     ):
-        photo = page.get_by_label("Photo", exact=True)
+        photo = page.get_by_label("Choose a photo")
         photo.set_input_files({"name": "a.png", "mimeType": "image/png", "buffer": data})
         photo.focus()
         page.keyboard.press("Tab")

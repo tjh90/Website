@@ -1,4 +1,8 @@
-"""HTTP routes to import a photo (specs/005-blackboard-photo-import/contracts/http.md)."""
+"""HTTP routes to import a photo.
+
+See specs/005-blackboard-photo-import/contracts/http.md and
+specs/006-mobile-camera/contracts/http.md.
+"""
 
 import logging
 import sqlite3
@@ -53,7 +57,14 @@ _NOTICES: Final[dict[str, str]] = {
 # Tracing uses a lot of memory and every processor, so photos take turns.
 _TRACING: Final = Lock()
 
+# The form's file fields: a new photo from a phone's camera, and an existing one.
+_PHOTO_FIELDS: Final = ("camera", "photo")
+
 router: Final[APIRouter] = APIRouter(prefix=_PATH, include_in_schema=False)
+
+
+class _ChoiceError(ValueError):
+    """A form that does not hold exactly one photo. Its text is the message for the editor."""
 
 
 def _previews(request: Request) -> Previews:
@@ -129,23 +140,34 @@ def _convert(data: bytes) -> tuple[Item, ...]:
         return trace(read_photo(data))
 
 
-async def _read_upload(request: Request) -> bytes | None:
-    """Receive the uploaded photo.
+async def _read_upload(request: Request) -> bytes:
+    """Receive the uploaded photo, from whichever field was used.
 
     Args:
         request: The current request.
 
     Returns:
-        The contents of the file, or ``None`` if no file was chosen.
+        The contents of the file.
 
     Raises:
+        _ChoiceError: If no file was chosen, or two were.
         PhotoError: If the file is too large.
     """
     # Leaving this block deletes the temporary file that holds a large upload.
-    async with request.form(max_files=1, max_fields=1) as form:
-        photo = form.get("photo")
-        if not isinstance(photo, UploadFile) or not photo.filename:
-            return None
+    async with request.form(max_files=len(_PHOTO_FIELDS), max_fields=1) as form:
+        # Browsers also send the fields that were left empty, without a file name.
+        photos = [
+            value
+            for value in map(form.get, _PHOTO_FIELDS)
+            if isinstance(value, UploadFile) and value.filename
+        ]
+        if not photos:
+            msg = "Choose a photo to import."
+            raise _ChoiceError(msg)
+        if len(photos) > 1:
+            msg = "Choose one photo, not two."
+            raise _ChoiceError(msg)
+        photo = photos[0]
         if photo.size is None or photo.size > MAX_PHOTO_BYTES:
             raise PhotoError(PhotoProblem.TOO_LARGE)
         return await photo.read()
@@ -192,9 +214,9 @@ async def upload(request: Request) -> Response:
         return _upload_page(request, status_code=413, message=_TOO_LARGE)
     try:
         data = await _read_upload(request)
-        if data is None:
-            return _upload_page(request, status_code=422, message="Choose a photo to import.")
         items = await run_in_threadpool(_convert, data)
+    except _ChoiceError as error:
+        return _upload_page(request, status_code=422, message=str(error))
     except (PhotoError, TracingError) as error:
         status_code, message = _REFUSALS[error.problem]
         return _upload_page(request, status_code=status_code, message=message)
