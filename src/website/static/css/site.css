@@ -865,3 +865,81 @@ polyline {
 #pen-layer .not-saved {
   stroke-dasharray: 2 14;
 }
+
+/* Pages to import a photo and check the result. */
+.board-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.board-import :is(p, ul) {
+  margin: 0;
+}
+
+.import-status {
+  font-weight: bold;
+}
+
+.import-status:empty {
+  display: none;
+}
+
+.import-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.import-form label {
+  font-weight: bold;
+}
+
+.import-form input {
+  max-width: 100%;
+  min-height: var(--menu-button-size);
+  font: inherit;
+}
+
+/* Hidden but in its place, so that nothing moves when it appears. */
+.import-progress {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.import-form:not(.htmx-request) .import-progress > div {
+  visibility: hidden;
+}
+
+.import-progress progress {
+  width: 100%;
+  accent-color: var(--color-link);
+}
+
+.import-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  min-width: var(--menu-button-size);
+  min-height: var(--menu-button-size);
+  padding: 0.5rem 1.5rem;
+  border: 2px solid var(--color-link);
+  border-radius: 0.25rem;
+  background: var(--color-bg);
+  color: var(--color-link);
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}

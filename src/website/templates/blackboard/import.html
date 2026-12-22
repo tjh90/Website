@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set page_title = "Import a photo" %}
+{% set current_page = "blackboard" %}
+{% block content %}
+<div class="board-import">
+  <p>Replace everything on the Blackboard with a photo of a real blackboard, or of pen on paper.</p>
+  <ul>
+    <li>Take the photo square-on, in good light.</li>
+    <li>Crop it to the area you want. The whole photo is used.</li>
+    <li>Wipe off stray chalk marks first, as they may be copied too.</li>
+  </ul>
+  <p>You'll see a preview before anything changes. The photo isn't kept.</p>
+  <p id="import-status" class="import-status" role="alert">{{ message }}</p>
+  {#- Slow connections need longer than htmx's usual minute to send a large photo. -#}
+  <form class="import-form" method="post" action="/blackboard/import" enctype="multipart/form-data" hx-config='{"timeout":"5m"}' hx-disable="find button">
+    <label for="photo">Photo</label>
+    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help">
+    <p id="photo-help">JPEG, PNG or WebP, up to 20 MB and 50 megapixels.</p>
+    <button class="primary-button" type="submit">Preview</button>
+    <div class="import-progress" role="status">
+      <div>
+        <progress aria-labelledby="progress-text"></progress>
+        <p id="progress-text">Uploading and tracing your photo. This can take a few seconds.</p>
+      </div>
+    </div>
+  </form>
+  <p><a href="/blackboard">Back to the board</a></p>
+</div>
+{% endblock %}

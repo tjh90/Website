@@ -93,9 +93,9 @@ board, and see in a second browser only the imported, readable drawing.
 ### Tests for User Story 1
 
 - [X] T012 [P] [US1] Create `tests/unit/test_tracing.py` with a helper that draws the resulting items as a mask and compares it with the true marks, allowing a few units of tolerance. For the generated blackboard: at least 90% of the true marks are covered; the thick word is covered in full, not broken up; every point is on the board; every item has 1–500 points; a line needing more than 500 points becomes several items sharing end points; a dot becomes an item; a blank photo gives no items; the same photo always gives the same items.
-- [ ] T013 [P] [US1] Create `tests/unit/test_previews.py`: tokens are unguessable and unique; only the same email address can get, take or discard a preview; a newer one replaces that editor's older one; taking it twice returns nothing the second time; a preview put back can be taken again; it is gone after 1 hour (inject the clock or timer).
-- [ ] T014 [P] [US1] Create `tests/integration/test_import.py` for [contracts/http.md](contracts/http.md): the full flow by plain form posts and redirects; the board is unchanged until "replace"; it holds exactly the previewed items afterwards; cancel leaves it unchanged; every `POST` from another site gives `403`, and from a visitor, an expired session or a withdrawn editor gives `401`, with the board unchanged; the pages redirect visitors to `/blackboard`; someone else's, used and unknown tokens all give the same response; a missing `Content-Length` gives `411`; an oversized or unauthorised upload is refused without its body being read (use an ASGI `receive` that fails if called); a failure in `BoardStore.replace` gives `500`, an unchanged board and a preview that can be used again; the upload's temporary file is closed after success and after every kind of failure (FR-006); `Cache-Control: no-store` throughout.
-- [ ] T015 [P] [US1] Create `tests/e2e/test_import.py`: choose a file, see the progress bar while the server is held up, reach the preview, replace, and see a second browser's board change without a reload and without ever showing a mixture; cancel; erase one imported stroke; draw afterwards; the whole flow with JavaScript off. Mark the main flow `firefox`.
+- [X] T013 [P] [US1] Create `tests/unit/test_previews.py`: tokens are unguessable and unique; only the same email address can get, take or discard a preview; a newer one replaces that editor's older one; taking it twice returns nothing the second time; a preview put back can be taken again; it is gone after 1 hour (inject the clock or timer).
+- [X] T014 [P] [US1] Create `tests/integration/test_import.py` for [contracts/http.md](contracts/http.md): the full flow by plain form posts and redirects; the board is unchanged until "replace"; it holds exactly the previewed items afterwards; cancel leaves it unchanged; every `POST` from another site gives `403`, and from a visitor, an expired session or a withdrawn editor gives `401`, with the board unchanged; the pages redirect visitors to `/blackboard`; someone else's, used and unknown tokens all give the same response; a missing `Content-Length` gives `411`; an oversized or unauthorised upload is refused without its body being read (use an ASGI `receive` that fails if called); a failure in `BoardStore.replace` gives `500`, an unchanged board and a preview that can be used again; the upload's temporary file is closed after success and after every kind of failure (FR-006); `Cache-Control: no-store` throughout.
+- [X] T015 [P] [US1] Create `tests/e2e/test_import.py`: choose a file, see the progress bar while the server is held up, reach the preview, replace, and see a second browser's board change without a reload and without ever showing a mixture; cancel; erase one imported stroke; draw afterwards; the whole flow with JavaScript off. Mark the main flow `firefox`.
 
 ### Implementation for User Story 1
 
@@ -106,17 +106,17 @@ board, and see in a second browser only the imported, readable drawing.
   - Trace centre lines between ends and junctions; drop spurs shorter than about 1.3 × half the local thickness; join the straightest pairs within 6 pixels of a junction.
   - Smooth, simplify with `approxPolyDP` (0.6 board units), round to whole units; align to the top left; split paths of more than 500 points at a shared point.
   - Order longest first ([R7](research.md#r7-erasing-among-many-small-strokes)). Raise `TracingError` with a kind: `NOTHING_FOUND`, or `TOO_DETAILED` above `MAX_ITEMS`. Stop early if there are far more segments than that.
-- [ ] T017 [P] [US1] Create `src/website/blackboard/previews.py`: `Previews`, held in memory and safe between threads, with `add`, `get`, `take`, `put_back` and `discard`, one preview per email address, tokens from `secrets.token_urlsafe`, and removal after "1 hour" by a timer. Depends on T013.
-- [ ] T018 [US1] Create `src/website/blackboard/import_routes.py` with the five routes in [contracts/http.md](contracts/http.md), and register it and `Previews` in `src/website/app.py`. Depends on T009, T016 and T017.
+- [X] T017 [P] [US1] Create `src/website/blackboard/previews.py`: `Previews`, held in memory and safe between threads, with `add`, `get`, `take`, `put_back` and `discard`, one preview per email address, tokens from `secrets.token_urlsafe`, and removal after "1 hour" by a timer. Depends on T013.
+- [X] T018 [US1] Create `src/website/blackboard/import_routes.py` with the five routes in [contracts/http.md](contracts/http.md), and register it and `Previews` in `src/website/app.py`. Depends on T009, T016 and T017.
   - Share `_uncached`, `_sign_in_message` and `_store` with `routes.py` by making them public there, not by copying.
   - The upload route takes only the `Request`: check site, editor and `Content-Length` ("20 MB plus 64 KB"), then read the form, then check the file is at most "20 MB (20,000,000 bytes)". Always close the form.
   - Read and trace in a worker thread, limited to one at a time.
   - Refusals may use one general message until US4.
-- [ ] T019 [US1] Add the `imported` notice, "Your photo is on the board.", to `_NOTICES` in `src/website/blackboard/routes.py`, with a test in `tests/integration/test_blackboard.py`. Depends on T018.
-- [ ] T020 [US1] Create `src/website/templates/blackboard/import.html` following [contracts/page-layout.md](contracts/page-layout.md): instructions, status, file field, "Preview" button, progress bar and link back. `enctype="multipart/form-data"` on the form; `hx-disable` for the button; an htmx timeout of 5 minutes instead of 60 seconds, confirmed by a test on the rendered setting. Depends on T018.
-- [ ] T021 [US1] Create `src/website/templates/blackboard/preview.html`: warning, status, "Replace board" and "Cancel" as two forms above the preview, and the drawing as one labelled image with unique ids and no erase links. Depends on T010 and T018.
-- [ ] T022 [US1] Add "Import a photo" to the toolbar in `src/website/templates/blackboard/_parts.html`: a link for editors and a disabled button of the same size for visitors. Extend the toolbar tests in `tests/e2e/test_blackboard.py`, including that its size is the same for both. Depends on T003 and T018.
-- [ ] T023 [US1] Style both pages and the new control in `src/website/static/css/site.css`: progress shown only while the form has `htmx-request`, with its space reserved; usable at 320 px; both themes. Depends on T020, T021 and T022.
+- [X] T019 [US1] Add the `imported` notice, "Your photo is on the board.", to `_NOTICES` in `src/website/blackboard/routes.py`, with a test in `tests/integration/test_blackboard.py`. Depends on T018.
+- [X] T020 [US1] Create `src/website/templates/blackboard/import.html` following [contracts/page-layout.md](contracts/page-layout.md): instructions, status, file field, "Preview" button, progress bar and link back. `enctype="multipart/form-data"` on the form; `hx-disable` for the button; an htmx timeout of 5 minutes instead of 60 seconds, confirmed by a test on the rendered setting. Depends on T018.
+- [X] T021 [US1] Create `src/website/templates/blackboard/preview.html`: warning, status, "Replace board" and "Cancel" as two forms above the preview, and the drawing as one labelled image with unique ids and no erase links. Depends on T010 and T018.
+- [X] T022 [US1] Add "Import a photo" to the toolbar in `src/website/templates/blackboard/_parts.html`: a link for editors and a disabled button of the same size for visitors. Extend the toolbar tests in `tests/e2e/test_blackboard.py`, including that its size is the same for both. Depends on T003 and T018.
+- [X] T023 [US1] Style both pages and the new control in `src/website/static/css/site.css`: progress shown only while the form has `htmx-request`, with its space reserved; usable at 320 px; both themes. Depends on T020, T021 and T022.
 
 **Checkpoint**: A blackboard photo can be put on the website safely, in white. Try it by hand with the owner's own blackboard
 photo.
@@ -154,7 +154,7 @@ specks and no smudge lines.
 ### Tests for User Story 3
 
 - [X] T028 [P] [US3] Extend `tests/unit/test_tracing.py` with generated paper, plain and ruled: recognised as paper, and blackboards still as blackboards, including one with strong glare; at least 90% of true marks covered, including faint ink; black becomes white, and blue and red keep their hue; the shadow, stains and dark edge sliver give no items; thick dark lines are solid, not outlines (guards against the overflow in R4).
-- [ ] T029 [P] [US3] Extend `tests/e2e/test_import.py`: a paper photo gives light strokes on a black board, in the preview and after replacing.
+- [X] T029 [P] [US3] Extend `tests/e2e/test_import.py`: a paper photo gives light strokes on a black board, in the preview and after replacing.
 
 ### Implementation for User Story 3
 
@@ -173,12 +173,12 @@ specks and no smudge lines.
 
 ### Tests for User Story 4
 
-- [ ] T032 [P] [US4] Extend `tests/integration/test_import.py` with one case for each row of the table in [contracts/http.md](contracts/http.md#uploading), checking status and exact message, no "Replace board", and an unchanged board. Include no file chosen, a blank photo, and too much detail (patch the limit rather than generating a huge photo).
-- [ ] T033 [P] [US4] Extend `tests/e2e/test_import.py`: a refusal appears on the upload page in a `role="alert"`, and another photo can be uploaded straight away.
+- [X] T032 [P] [US4] Extend `tests/integration/test_import.py` with one case for each row of the table in [contracts/http.md](contracts/http.md#uploading), checking status and exact message, no "Replace board", and an unchanged board. Include no file chosen, a blank photo, and too much detail (patch the limit rather than generating a huge photo).
+- [X] T033 [P] [US4] Extend `tests/e2e/test_import.py`: a refusal appears on the upload page in a `role="alert"`, and another photo can be uploaded straight away.
 
 ### Implementation for User Story 4
 
-- [ ] T034 [US4] In `src/website/blackboard/import_routes.py`, map each kind of `PhotoError` and `TracingError` to its status and message, and add the `preview-gone` notice. Depends on T032.
+- [X] T034 [US4] In `src/website/blackboard/import_routes.py`, map each kind of `PhotoError` and `TracingError` to its status and message, and add the `preview-gone` notice. Depends on T032.
 
 **Checkpoint**: All four stories work.
 
@@ -186,12 +186,12 @@ specks and no smudge lines.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T035 [P] Extend `tests/e2e/test_accessibility.py` with the upload page, a refusal and the preview page, in both themes, and check keyboard use and 320 px width.
-- [ ] T036 [P] Check `tests/e2e/test_blackboard_scale.py` at the new limit (it uses `MAX_ITEMS`). Fill the board with one `replace()`, and update its docstring to cite SC-007 of this feature.
-- [ ] T037 [P] Update `BLACKBOARD_STATEMENT` in `src/website/content.py`: photos are used only to make the drawing, are not kept and are not sent to anyone. Extend `tests/integration/test_about.py`.
-- [ ] T038 [P] Mention importing photos in `README.md`, in the page table only. No upgrade or backup notes.
-- [ ] T039 Run every gate in `README.md`: lock file, Ruff format and lint, ty, all tests in Chromium, the `firefox` tests, and the Docker build. Fix any failure.
-- [ ] T040 Work through the scenarios in [quickstart.md](quickstart.md) in a browser, with generated photos and the owner's private ones.
+- [X] T035 [P] Extend `tests/e2e/test_accessibility.py` with the upload page, a refusal and the preview page, in both themes, and check keyboard use and 320 px width.
+- [X] T036 [P] Check `tests/e2e/test_blackboard_scale.py` at the new limit (it uses `MAX_ITEMS`). Fill the board with one `replace()`, and update its docstring to cite SC-007 of this feature.
+- [X] T037 [P] Update `BLACKBOARD_STATEMENT` in `src/website/content.py`: photos are used only to make the drawing, are not kept and are not sent to anyone. Extend `tests/integration/test_about.py`.
+- [X] T038 [P] Mention importing photos in `README.md`, in the page table only. No upgrade or backup notes.
+- [ ] T039 Run every gate in `README.md`: lock file, Ruff format and lint, ty, all tests in Chromium, the `firefox` tests, and the Docker build. Fix any failure. **Remaining: the Docker build, which CI runs on the pull request. All else passes.**
+- [X] T040 Work through the scenarios in [quickstart.md](quickstart.md) in a browser, with generated photos and the owner's private ones.
 - [ ] T041 **Owner, on the Raspberry Pi 4**: deploy, then follow "On the Raspberry Pi" and "Behind Caddy" in [quickstart.md](quickstart.md). If a preview takes more than 5 seconds, lower the working resolution in `src/website/blackboard/photo.py` from 2 to 1.5 times the board and repeat T039. Record the timings in [research.md](research.md) R10.
 
 ---

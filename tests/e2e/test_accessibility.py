@@ -7,6 +7,7 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Browser, Page, expect
 
 from tests.blackboard_helpers import sign_in
+from tests.photo_samples import simple_photo
 from website.blackboard.board import Colour, new_stroke
 from website.blackboard.store import BoardStore
 
@@ -108,4 +109,47 @@ def test_blackboard_no_serious_violations(
         expect(page.get_by_role("link", name="Erase purple drawing")).to_be_visible()
     _assert_no_blocking_violations(page)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    context.close()
+
+
+@pytest.mark.parametrize("color_scheme", ["light", "dark"])
+@pytest.mark.usefixtures("live_board")
+def test_import_no_serious_violations(
+    browser: Browser, base_url: str, color_scheme: Literal["light", "dark"]
+) -> None:
+    """Importing passes axe, fits a phone and needs only a keyboard (feature 005 FR-024)."""
+    context = browser.new_context(
+        base_url=base_url, color_scheme=color_scheme, viewport={"width": 320, "height": 700}
+    )
+    sign_in(context)
+    page = context.new_page()
+
+    def check() -> None:
+        _assert_no_blocking_violations(page)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.goto("/blackboard/import")
+    check()
+    for data, heading in (
+        (b"not a photo", "Import a photo"),
+        (simple_photo(), "Check your import"),
+    ):
+        photo = page.get_by_label("Photo", exact=True)
+        photo.set_input_files({"name": "a.png", "mimeType": "image/png", "buffer": data})
+        photo.focus()
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("button", name="Preview")).to_be_focused()
+        with page.expect_response("**/blackboard/import"):
+            page.keyboard.press("Enter")
+        if heading == "Import a photo":
+            expect(page.get_by_role("alert")).not_to_be_empty()
+        expect(page.locator("h1")).to_have_text(heading, timeout=30_000)
+        check()
+    replace = page.get_by_role("button", name="Replace board")
+    replace.focus()
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("button", name="Cancel")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Enter")
+    expect(page.get_by_text("Your photo is on the board.")).to_be_visible()
     context.close()

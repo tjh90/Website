@@ -12,6 +12,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from website import routes
+from website.blackboard import import_routes
 from website.blackboard import routes as blackboard_routes
 from website.blackboard.auth import (
     SESSION_COOKIE,
@@ -19,6 +20,7 @@ from website.blackboard.auth import (
     SESSION_PATH,
     create_google_client,
 )
+from website.blackboard.previews import Previews
 from website.blackboard.store import DATABASE_NAME, BoardStore
 from website.blackboard.view import BoardView
 from website.config import Settings, get_settings
@@ -102,10 +104,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.board = BoardStore(settings.data_dir / DATABASE_NAME)
     app.state.board_view = BoardView(app.state.board)
+    app.state.previews = Previews()
     app.state.google = create_google_client(settings)
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(routes.router)
     app.include_router(blackboard_routes.router)
+    app.include_router(import_routes.router)
     app.add_exception_handler(StarletteHTTPException, _handle_http_exception)
     if settings.session_secret is not None:
         # Limited to the Blackboard, so other pages never set or receive the cookie.

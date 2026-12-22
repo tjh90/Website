@@ -1,4 +1,4 @@
-"""Browser check that a full board stays quick with many people watching (feature 004 SC-004)."""
+"""Browser check that a full board stays quick with many people watching (feature 005 SC-007)."""
 
 import threading
 import time
@@ -10,7 +10,7 @@ import httpx2
 import pytest
 from playwright.sync_api import Page, expect
 
-from website.blackboard.board import MAX_ITEMS, Colour, new_stroke
+from website.blackboard.board import MAX_ITEMS, Colour, Item, new_stroke
 from website.blackboard.store import BoardStore
 
 _WATCHERS: Final = 20
@@ -25,9 +25,11 @@ _PATIENCE_MS: Final = 30_000
 @pytest.fixture
 def _watchers(base_url: str, live_board: BoardStore) -> Iterator[None]:
     """Fill the board and have other people watch it."""
+    items: list[Item] = []
     for n in range(MAX_ITEMS):
         path = " ".join(f"{(n * 7 + t * 9) % 1200},{(n * 13 + t * 5) % 900}" for t in range(80))
-        live_board.add(new_stroke(points=path, colour=_COLOURS[n % len(_COLOURS)]))
+        items.append(new_stroke(points=path, colour=_COLOURS[n % len(_COLOURS)]))
+    live_board.replace(items)
     stop = threading.Event()
 
     def watch(number: int) -> None:

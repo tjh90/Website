@@ -34,6 +34,12 @@
     {{ _tool("draw", "Draw", "pen.svg", checked=true) }}
     {{ _tool("erase", "Erase", "eraser.svg") }}
     <button id="erase-all" class="tool" type="button" aria-label="Erase everything" title="Erase everything" hx-post="/blackboard/erase-all" hx-swap="none" hx-confirm="Erase everything on the board, for everyone? This can't be undone.">{% include "icons/trash.svg" %}</button>
+    {#- A link cannot be disabled, so visitors get a button. #}
+    {%- if editor %}
+    <a class="tool" href="/blackboard/import" aria-label="Import a photo" title="Import a photo">{% include "icons/image.svg" %}</a>
+    {%- else %}
+    <button class="tool" type="button" aria-label="Import a photo" title="Import a photo">{% include "icons/image.svg" %}</button>
+    {%- endif %}
   </fieldset>
   <fieldset class="toolbar-colours" aria-label="Colour"{% if not editor %} disabled{% endif %}>
     {%- for colour in colours %}

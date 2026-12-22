@@ -135,7 +135,8 @@ COOKIE_STATEMENT: Final = (
 )
 BLACKBOARD_STATEMENT: Final = (
     "The Blackboard keeps the drawings on it until someone erases them, and does not record who "
-    "made them. Signing in uses Google, which tells this site your email address. The "
+    "made them. A photo imported onto it is used only to make the drawing: it is not kept or "
+    "sent to anyone. Signing in uses Google, which tells this site your email address. The "
     "site's owner keeps a list of the addresses approved to edit the board."
 )
 
