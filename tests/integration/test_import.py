@@ -223,6 +223,82 @@ def test_no_file_chosen(editor_client: TestClient) -> None:
         assert _message(response.text) == "Choose a photo to import."
 
 
+# Taking a photo (specs/006-mobile-camera-crop)
+
+_EMPTY: Final = ("", b"", "application/octet-stream")
+
+
+def test_photo_fields(editor_client: TestClient) -> None:
+    """The page can ask for the rear camera, or for an existing photo (006 FR-001, FR-002)."""
+    page = editor_client.get(_PATH).text
+    fields = {
+        name: tag
+        for tag in re.findall(r'<input[^>]* type="file"[^>]*>', page)
+        for name in re.findall(r' name="([^"]+)"', tag)
+    }
+    assert set(fields) == {"camera", "photo"}
+    assert 'capture="environment"' in fields["camera"]
+    assert "capture" not in fields["photo"]
+    for tag in fields.values():
+        assert 'accept="image/jpeg,image/png,image/webp"' in tag
+        assert "required" not in tag
+
+
+@pytest.mark.parametrize(("used", "unused"), [("camera", "photo"), ("photo", "camera")])
+def test_either_field(editor_client: TestClient, used: str, unused: str) -> None:
+    """A photo is accepted from either field, while browsers send the other one empty."""
+    files = {used: ("a.png", simple_photo()), unused: _EMPTY}
+    response = editor_client.post(_PATH, files=files)
+    assert response.status_code == 303, response.text
+
+
+def test_neither_field(editor_client: TestClient) -> None:
+    """Submitting both fields empty asks for a photo."""
+    # Written out, because the test client leaves out empty file names, which browsers send.
+    part = '--x\r\nContent-Disposition: form-data; name="{}"; filename=""\r\n\r\n\r\n'
+    response = editor_client.post(
+        _PATH,
+        content=part.format("camera") + part.format("photo") + "--x--\r\n",
+        headers={"Content-Type": "multipart/form-data; boundary=x"},
+    )
+    assert response.status_code == 422
+    assert _message(response.text) == "Choose a photo to import."
+
+
+def test_both_fields(editor_client: TestClient, board: BoardStore, before: Item) -> None:
+    """Two photos are refused, rather than guessing which one was meant."""
+    photo = ("a.png", simple_photo())
+    response = editor_client.post(_PATH, files={"camera": photo, "photo": photo})
+    assert response.status_code == 422
+    assert _message(response.text) == "Choose one photo, not two."
+    assert board.read().items == (before,)
+
+
+@pytest.mark.parametrize(
+    ("data", "status", "message"),
+    [
+        (b"\0" * (import_routes.MAX_PHOTO_BYTES + 1), 413, _TOO_LARGE),
+        (b"hello", 415, _UNSUPPORTED),
+        (simple_photo()[:200], 422, _DAMAGED),
+    ],
+    ids=["too-large", "not-a-photo", "damaged"],
+)
+def test_refused_camera_photos(
+    editor_client: TestClient, data: bytes, status: int, message: str
+) -> None:
+    """Photos from the camera are checked like any others (006 FR-004)."""
+    files = {"camera": ("a.jpg", data), "photo": _EMPTY}
+    response = editor_client.post(_PATH, files=files)
+    assert response.status_code == status
+    assert _message(response.text) == message
+
+
+def test_only_editors_can_send_camera_photos(client: TestClient) -> None:
+    """The camera field is not a way around signing in (006 FR-004)."""
+    files = {"camera": ("a.png", simple_photo())}
+    assert client.post(_PATH, files=files, headers=_SAME_SITE).status_code == 401
+
+
 def test_nothing_is_kept(
     editor_client: TestClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:

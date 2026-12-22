@@ -22,6 +22,10 @@ existing check that a file was chosen:
 
 All other checks, their order, and the results are unchanged.
 
+## Static files
+
+`Cache-Control: no-cache`: browsers keep a copy, but check that it is current each time. Unchanged files answer `304`.
+
 ## Every page
 
 `Content-Security-Policy`: `img-src 'self'` becomes `img-src 'self' blob:`. Nothing else changes, and scripts remain limited to `'self'`.

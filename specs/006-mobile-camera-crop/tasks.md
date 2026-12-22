@@ -73,7 +73,7 @@ User Story 1 can be released first.
 - [X] T004 [US1] In `src/website/blackboard/import_routes.py`, make `_read_upload` accept the file fields `camera` and `photo` (`max_files=2`), use whichever has a file, and refuse two, per [contracts/http.md](contracts/http.md). Keep the order of all existing checks. Depends on T002.
 - [X] T005 [US1] In `src/website/templates/blackboard/import.html`, add the "Take a photo" field (`name="camera"`, `capture="environment"`), rename the existing label to "Choose a photo", and remove `required`. Describe both by the accepted formats and size. Keep the advice to crop first for now. Depends on T003.
 - [X] T006 [US1] In `src/website/static/css/site.css`, hide the camera field and its label by default and show them under `@media (pointer: coarse)` ([R3](research.md#r3-showing-the-camera-button-only-on-phones-and-tablets)). Depends on T005.
-- [ ] T007 [US1] **Owner, on real phones**: deploy this story and do steps 1 to 3 of "On real phones" in [quickstart.md](quickstart.md). Record the devices, browsers and results in [research.md](research.md) R1. If a camera does not open, or HEIC arrives, revisit R1 or R2 before Phase 4. Depends on T004 to T006.
+- [ ] T007 [US1] **Owner, on real phones**: deploy this story and do steps 1 to 3 of "On real phones" in [quickstart.md](quickstart.md). Record the devices, browsers and results in [research.md](research.md) R1. If a camera does not open, or HEIC arrives, revisit R1 or R2 before Phase 4. Depends on T004 to T006. **So far: Firefox on a phone works once it has the Camera permission (R1), which the owner accepts. Chrome on Android and Safari on an iPhone not reported.**
 
 **Checkpoint**: Editors can go from camera to board. This can be released alone.
 

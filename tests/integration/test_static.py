@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 import website
@@ -36,3 +37,13 @@ def test_licence_files_are_linked_and_served(client: TestClient) -> None:
         response = client.get(link)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/plain")
+
+
+@pytest.mark.parametrize("path", ["css/site.css", "js/htmx.min.js", "blackboard-pen/pen.js"])
+def test_files_are_checked_for_updates(client: TestClient, path: str) -> None:
+    """Browsers ask whether their copy is current, so an update to the site is used at once."""
+    first = client.get(f"/static/{path}")
+    assert first.headers["cache-control"] == "no-cache"
+    again = client.get(f"/static/{path}", headers={"If-None-Match": first.headers["etag"]})
+    assert (again.status_code, again.content) == (304, b"")
+    assert again.headers["cache-control"] == "no-cache"

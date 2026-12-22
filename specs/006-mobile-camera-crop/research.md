@@ -12,6 +12,14 @@ Firefox). None of that code is in the repository. No real phone has been tried y
 - **What sources say**: MDN describes `capture` as useful mainly on mobile, with desktops showing an ordinary file picker. The W3C
   specification says browsers *should* open the capture control, so it is a request, not a guarantee. The sources
   disagreed about iOS and Firefox for Android, so `quickstart.md` checks real phones **before the crop is built**.
+- **Tried by the owner, 2026-12-22, Firefox on a phone**: both fields open the photo selector, and the camera never opens.
+  Assuming Android, this is a fault in Firefox, not the page. Its
+  [`FilePicker.kt`](https://github.com/mozilla-firefox/firefox/blob/release/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/file/FilePicker.kt)
+  recognises the request, but then calls `buildIntent`, which does nothing for images, instead of `buildCaptureIntent`. It is the
+  same in the release (162.0.3), beta and development versions. Reading on, both fields should offer the camera in a list
+  if Firefox has Android's Camera permission, and only the photo selector if it is refused. No change to the HTML can avoid this.
+  The owner then allowed Firefox the Camera permission, which fixed it, and accepts this.
+- **Not tried yet**: Chrome on Android, Safari on an iPhone.
 - **Alternatives considered**: `getUserMedia`, a live view in the page. It needs a permission, much more script and our own
   shutter button, and loses the camera app's focus, zoom and flash.
 
@@ -29,13 +37,20 @@ Sources for R1 and R2: [MDN: capture](https://developer.mozilla.org/en-US/docs/W
 
 ## R3. Showing the camera button only on phones and tablets
 
-- **Decision**: hidden by default, shown by CSS under `@media (pointer: coarse)`.
+- **Decision**: hidden by default, shown by CSS under `@media (pointer: coarse), (hover: none)`.
 - **Rationale**: this asks whether the *main* pointing device is a finger, so a laptop with a trackpad does not match even if
   it also has a touchscreen, in the usual case. No script or guessing from the browser's name. Spike: true for Playwright's
   iPhone 15 and Pixel 7, false on desktop in both browsers.
+- **Found by the owner, 2026-12-22**: the button appeared on a desktop. Reproduced in both browsers: static files had no
+  `Cache-Control`, so browsers paired the new page with a stylesheet saved before the update. The field is now also `hidden` in the
+  HTML, which that stylesheet cannot undo, and browsers check static files for updates each time (`no-cache`).
+- **Found by the owner, 2026-12-22**: the button was missing in Firefox on an Android phone. Firefox's
+  [`GeckoAppShell`](https://github.com/mozilla-firefox/firefox/blob/release/mobile/android/geckoview/src/main/java/org/mozilla/gecko/GeckoAppShell.java)
+  calls a touchscreen that also takes a stylus `fine`, never `coarse`, but still unable to hover. That is probably the cause, though
+  not confirmed on the phone. Either answer now shows the button.
 - A wrong answer does no harm: the owner accepts both buttons on a laptop, and "Choose a photo" is always there.
-- **Alternatives considered**: `any-pointer: coarse`, which matches touch laptops; adding `hover: none`, which some phones
-  are reported to get wrong; reading the user agent.
+- **Alternatives considered**: `any-pointer: coarse`, which matches touch laptops; requiring `hover: none` as well
+  as `coarse`, which some phones are reported to get wrong; reading the user agent.
 
 ## R4. Where the photo is while it is being cropped
 
