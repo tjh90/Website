@@ -904,6 +904,15 @@ polyline {
   font: inherit;
 }
 
+/* Asks for the camera, so only for phones and tablets: devices whose main pointer is a finger, or
+   cannot hover, as Firefox describes screens that also take a stylus. Elsewhere its `hidden`
+   attribute applies. */
+@media (pointer: coarse), (hover: none) {
+  .camera-choice {
+    display: contents;
+  }
+}
+
 /* Hidden but in its place, so that nothing moves when it appears. */
 .import-progress {
   width: 100%;

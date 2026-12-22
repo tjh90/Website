@@ -47,23 +47,23 @@ import it. On a computer, see only "Choose a photo".
 
 ### Tests for User Story 1
 
-- [ ] T001 [P] [US1] Extend `tests/integration/test_import.py`:
+- [X] T001 [P] [US1] Extend `tests/integration/test_import.py`:
   - a photo sent as `camera`, with an empty `photo`, gives a preview; so does the reverse
   - both filled gives `422` and "Choose one photo, not two."; both empty still gives "Choose a photo to import."
   - refusals and access rules apply to `camera` as to `photo` (FR-004)
   - the page's `camera` field has `capture="environment"`, both fields have `accept="image/jpeg,image/png,image/webp"`, and neither is `required`
-- [ ] T002 [P] [US1] Extend `tests/e2e/test_import.py`:
+- [X] T002 [P] [US1] Extend `tests/e2e/test_import.py`:
   - use the new label "Choose a photo"
   - "Take a photo" is visible with Playwright's iPhone 15 and Pixel 7 settings (Chromium only), and in Firefox when the main pointer is fine but cannot hover; it is hidden on desktop, even with the previous version's styles
   - a photo given to "Take a photo" can be imported, including one stored on its side
-- [ ] T003 [P] [US1] In `tests/integration/test_static.py`, check that static files are sent with `Cache-Control: no-cache` (FR-008).
+- [X] T003 [P] [US1] In `tests/integration/test_static.py`, check that static files are sent with `Cache-Control: no-cache` (FR-008).
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] In `src/website/blackboard/import_routes.py`, accept the file fields `camera` and `photo`, use whichever has a file, and refuse two, per [contracts/http.md](contracts/http.md). Keep the order of all existing checks. Depends on T001.
-- [ ] T005 [US1] In `src/website/templates/blackboard/import.html`, add the "Take a photo" field, rename the existing label to "Choose a photo", remove `required`, and advise filling the picture with the area wanted, per [contracts/page-layout.md](contracts/page-layout.md). Depends on T002.
-- [ ] T006 [US1] In `src/website/static/css/site.css`, show the camera field under `@media (pointer: coarse), (hover: none)` ([R3](research.md#r3-showing-the-camera-button-only-on-phones-and-tablets)). Depends on T005.
-- [ ] T007 [US1] In `src/website/app.py`, send static files with `Cache-Control: no-cache`. Depends on T003.
+- [X] T004 [US1] In `src/website/blackboard/import_routes.py`, accept the file fields `camera` and `photo`, use whichever has a file, and refuse two, per [contracts/http.md](contracts/http.md). Keep the order of all existing checks. Depends on T001.
+- [X] T005 [US1] In `src/website/templates/blackboard/import.html`, add the "Take a photo" field, rename the existing label to "Choose a photo", remove `required`, and advise filling the picture with the area wanted, per [contracts/page-layout.md](contracts/page-layout.md). Depends on T002.
+- [X] T006 [US1] In `src/website/static/css/site.css`, show the camera field under `@media (pointer: coarse), (hover: none)` ([R3](research.md#r3-showing-the-camera-button-only-on-phones-and-tablets)). Depends on T005.
+- [X] T007 [US1] In `src/website/app.py`, send static files with `Cache-Control: no-cache`. Depends on T003.
 
 **Checkpoint**: Taking a photo works in the automated tests.
 
@@ -71,9 +71,9 @@ import it. On a computer, see only "Choose a photo".
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-- [ ] T008 Update the labels in `tests/e2e/test_accessibility.py`, and check the page with axe in both themes, by keyboard alone and at 320 px.
-- [ ] T009 Run every gate in `README.md`: lock file, Ruff format and lint, ty, the Maven build, all tests in Chromium and Firefox, and the Docker build.
-- [ ] T010 **Owner, on real phones**: deploy, then follow "On real phones" in [quickstart.md](quickstart.md). Record the results in [research.md](research.md#r1-opening-the-camera).
+- [X] T008 Update the labels in `tests/e2e/test_accessibility.py`, and check the page with axe in both themes, by keyboard alone and at 320 px.
+- [ ] T009 Run every gate in `README.md`: lock file, Ruff format and lint, ty, the Maven build, all tests in Chromium and Firefox, and the Docker build. **Remaining: the Docker build, which CI runs on a pull request.**
+- [ ] T010 **Owner, on real phones**: deploy, then follow "On real phones" in [quickstart.md](quickstart.md). Record the results in [research.md](research.md#r1-opening-the-camera). **Done: the camera opens in Firefox on Android once it has the Camera permission.**
 
 ---
 

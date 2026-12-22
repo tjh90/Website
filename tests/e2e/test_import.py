@@ -1,12 +1,15 @@
 """Browser tests for importing a photo onto the Blackboard."""
 
+import io
 import re
 from collections.abc import Iterator
 from threading import Event
 from typing import Final
 
+import numpy as np
 import pytest
-from playwright.sync_api import Browser, FilePayload, Page, expect
+from PIL import Image
+from playwright.sync_api import Browser, BrowserType, FilePayload, Page, Playwright, expect
 
 from tests.blackboard_helpers import sign_in
 from tests.photo_samples import encode, paper, simple_photo
@@ -41,7 +44,7 @@ def visitor_page(browser: Browser, base_url: str, live_board: BoardStore) -> Ite
 
 def _choose(page: Page, photo: FilePayload = _PHOTO) -> None:
     """Choose a photo and ask for its preview."""
-    page.get_by_label("Photo", exact=True).set_input_files(photo)
+    page.get_by_label("Choose a photo").set_input_files(photo)
     page.get_by_role("button", name="Preview").click()
 
 
@@ -152,6 +155,70 @@ def test_photo_of_paper(editor_page: Page) -> None:
     assert set(colours) == {"rgb(255, 255, 255)", "rgb(116, 192, 252)", "rgb(255, 107, 107)"}
     editor_page.get_by_role("button", name="Replace board").click()
     expect(editor_page.locator("#board-items .item")).to_have_count(len(colours))
+
+
+@pytest.mark.firefox
+def test_no_camera_button_on_a_computer(editor_page: Page) -> None:
+    """Computers are offered only their files (006 FR-003)."""
+    editor_page.goto("/blackboard/import")
+    expect(editor_page.get_by_label("Choose a photo")).to_be_visible()
+    expect(editor_page.get_by_label("Take a photo")).to_be_hidden()
+
+
+@pytest.mark.firefox
+def test_no_camera_button_without_the_current_styles(editor_page: Page) -> None:
+    """A stylesheet from before an update does not reveal the camera button on a computer."""
+    editor_page.route("**/site.css", lambda route: route.fulfill(content_type="text/css", body=""))
+    editor_page.goto("/blackboard/import")
+    expect(editor_page.get_by_label("Choose a photo")).to_be_visible()
+    expect(editor_page.get_by_label("Take a photo")).to_be_hidden()
+
+
+@pytest.mark.firefox
+@pytest.mark.only_browser("firefox")
+@pytest.mark.usefixtures("live_board")
+def test_camera_button_on_a_phone_with_a_stylus(browser_type: BrowserType, base_url: str) -> None:
+    """Firefox calls a screen that also takes a stylus "fine", but it still cannot hover."""
+    fine_without_hover = 2
+    browser = browser_type.launch(
+        firefox_user_prefs={"ui.primaryPointerCapabilities": fine_without_hover}
+    )
+    context = browser.new_context(base_url=base_url)
+    sign_in(context)
+    page = context.new_page()
+    page.goto("/blackboard/import")
+    assert page.evaluate("matchMedia('(pointer: fine) and (hover: none)').matches")
+    expect(page.get_by_label("Take a photo")).to_be_visible()
+    browser.close()
+
+
+@pytest.mark.parametrize("device", ["iPhone 15", "Pixel 7"])
+@pytest.mark.usefixtures("live_board")
+def test_take_a_photo(browser: Browser, base_url: str, playwright: Playwright, device: str) -> None:
+    """Phones also offer the camera, whose photos are used the right way up (006 US1)."""
+    settings = dict(playwright.devices[device])
+    del settings["default_browser_type"]
+    context = browser.new_context(**settings, base_url=base_url)
+    sign_in(context)
+    page = context.new_page()
+    page.goto("/blackboard/import")
+    expect(page.get_by_label("Choose a photo")).to_be_visible()
+    camera = page.get_by_label("Take a photo")
+    expect(camera).to_be_visible()
+
+    # Phones store upright photos on their side, with a note of which way up they go.
+    upright = np.asarray(Image.open(io.BytesIO(simple_photo())))
+    sideways = encode(np.rot90(upright), orientation=6)
+    camera.set_input_files({"name": "image.jpg", "mimeType": "image/jpeg", "buffer": sideways})
+    page.get_by_role("button", name="Preview").click()
+    expect(page).to_have_url(_PREVIEW_URL, timeout=_TRACING_MS)
+    lines = page.locator("#import-preview polyline")
+    points = [line.get_attribute("points") or "" for line in lines.all()]
+    assert len(points) == 2
+    for line in points:
+        xs, ys = zip(*(map(int, point.split(",")) for point in line.split()), strict=True)
+        assert max(xs) - min(xs) > 10 * (max(ys) - min(ys))
+    context.close()
 
 
 def test_without_javascript(
