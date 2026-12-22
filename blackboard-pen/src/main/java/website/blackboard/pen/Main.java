@@ -16,6 +16,7 @@ public final class Main {
      */
     public static void main(String[] arguments) {
         new Pen().listen();
+        new Crop().listen();
         Board.document().getDocumentElement().setAttribute("data-pen", "ready");
     }
 }

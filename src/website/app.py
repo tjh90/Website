@@ -31,8 +31,10 @@ from website.templating import render
 _STATIC_DIR: Final = Path(__file__).parent / "static"
 
 SECURITY_HEADERS: Final[dict[str, str]] = {
+    # `blob:` lets the import page show a photo from the visitor's device before it is uploaded. It
+    # is on every page because in-place navigation keeps the policy of the first page loaded.
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; "
+        "default-src 'self'; img-src 'self' blob:; style-src 'self'; script-src 'self'; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
     "X-Content-Type-Options": "nosniff",

@@ -6,22 +6,52 @@
   <p>Replace everything on the Blackboard with a photo of a real blackboard, or of pen on paper.</p>
   <ul>
     <li>Take the photo square-on, in good light.</li>
-    <li>Crop it to the area you want. The whole photo is used.</li>
+    <li class="crop-first">Crop it to the area you want. The whole photo is used.</li>
+    <li class="crop-here">Once you have a photo, you can crop it here.</li>
     <li>Wipe off stray chalk marks first, as they may be copied too.</li>
   </ul>
   <p>You'll see a preview before anything changes. The photo isn't kept.</p>
   <p id="import-status" class="import-status" role="alert">{{ message }}</p>
   {#- Slow connections need longer than htmx's usual minute to send a large photo. -#}
-  <form class="import-form" method="post" action="/blackboard/import" enctype="multipart/form-data" hx-config='{"timeout":"5m"}' hx-disable="find button">
+  <form class="import-form" method="post" action="/blackboard/import" enctype="multipart/form-data" autocomplete="off" hx-config='{"timeout":"5m"}' hx-disable="find button">
     {#- Listing JPEG, but not image/*, makes iPhones convert their own format to it. -#}
-    {#- Shown by CSS on phones and tablets. Hidden here so that an old stylesheet can't reveal it. -#}
-    <div class="camera-choice" hidden>
-      <label for="camera">Take a photo</label>
-      <input id="camera" name="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-describedby="photo-help">
+    <div class="photo-choices">
+      {#- Shown by CSS on phones and tablets. Hidden here so that an old stylesheet can't reveal it. -#}
+      <div class="photo-choice camera-choice" hidden>
+        <label for="camera">Take a photo</label>
+        <input id="camera" name="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-describedby="photo-help">
+      </div>
+      <div class="photo-choice">
+        <label for="photo">Choose a photo</label>
+        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+      </div>
     </div>
-    <label for="photo">Choose a photo</label>
-    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
     <p id="photo-help">JPEG, PNG or WebP, up to 20 MB and 50 megapixels.</p>
+    <p id="crop-problem" role="alert" hidden>This photo can't be shown here, so it can't be cropped. You can still try to import it.</p>
+    {#- Shown by the module once there is a photo. Until then, the sliders ask for all of it. -#}
+    <fieldset id="crop" class="crop" hidden>
+      <legend>Crop</legend>
+      <div class="crop-area">
+        <img id="crop-photo" alt="The photo to import" draggable="false">
+        {#- The sliders do the same for keyboards and screen readers. -#}
+        <svg aria-hidden="true">
+          <rect id="crop-above" class="crop-shade" width="100%" height="0%"/>
+          <rect id="crop-below" class="crop-shade" y="100%" width="100%" height="0%"/>
+          <rect id="crop-before" class="crop-shade" width="0%" height="100%"/>
+          <rect id="crop-after" class="crop-shade" x="100%" width="0%" height="100%"/>
+          <rect id="crop-frame" class="crop-frame" width="100%" height="100%"/>
+        </svg>
+        {% for corner in ("top-left", "top-right", "bottom-left", "bottom-right") %}
+        <span id="crop-{{ corner }}" class="crop-corner" data-corner="{{ corner }}" aria-hidden="true"></span>
+        {% endfor %}
+      </div>
+      <div class="crop-edges">
+        {% for edge, value in (("left", 0), ("top", 0), ("right", 100), ("bottom", 100)) %}
+        <label for="crop-{{ edge }}">{{ edge | capitalize }} edge</label>
+        <input id="crop-{{ edge }}" name="{{ edge }}" type="range" min="0" max="100" step="0.5" value="{{ value }}">
+        {% endfor %}
+      </div>
+    </fieldset>
     <button class="primary-button" type="submit">Preview</button>
     <div class="import-progress" role="status">
       <div>
@@ -32,4 +62,5 @@
   </form>
   <p><a href="/blackboard">Back to the board</a></p>
 </div>
+<script type="module" src="{{ url_for('static', path='blackboard-pen/start.js').path }}"></script>
 {% endblock %}

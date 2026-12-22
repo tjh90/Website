@@ -34,6 +34,14 @@ def test_csp_allows_only_own_scripts() -> None:
     assert "unsafe-inline" not in csp
 
 
+def test_csp_allows_photos_from_the_device() -> None:
+    """Images may come from the site or a file that the visitor chose (feature 006 research R4)."""
+    directives = SECURITY_HEADERS["Content-Security-Policy"].split("; ")
+    assert "img-src 'self' blob:" in directives
+    assert "script-src 'self'" in directives
+    assert sum("blob:" in directive for directive in directives) == 1
+
+
 @pytest.mark.parametrize("path", ["/", "/about", "/does-not-exist"])
 def test_html_responses_vary_on_htmx_request(client: TestClient, path: str) -> None:
     """HTML differs for htmx requests, so caches must key on HX-Request (contracts/http.md)."""

@@ -13,11 +13,12 @@ from typing import Final
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 
 from website.blackboard.auth import current_editor, require_same_site
 from website.blackboard.board import Item
-from website.blackboard.photo import PhotoError, PhotoProblem, read_photo
+from website.blackboard.photo import Crop, PhotoError, PhotoProblem, read_photo
 from website.blackboard.previews import Preview, Previews
 from website.blackboard.routes import back_to_board, board_store, sign_in_message, uncached
 from website.blackboard.tracing import TracingError, TracingProblem, trace
@@ -63,8 +64,8 @@ _PHOTO_FIELDS: Final = ("camera", "photo")
 router: Final[APIRouter] = APIRouter(prefix=_PATH, include_in_schema=False)
 
 
-class _ChoiceError(ValueError):
-    """A form that does not hold exactly one photo. Its text is the message for the editor."""
+class _FormError(ValueError):
+    """A form that was not filled in properly. Its text is the message for the editor."""
 
 
 def _previews(request: Request) -> Previews:
@@ -127,34 +128,37 @@ def _preview_gone() -> Response:
     return RedirectResponse(f"{_PATH}?notice=preview-gone", status_code=303)
 
 
-def _convert(data: bytes) -> tuple[Item, ...]:
+def _convert(data: bytes, crop: Crop) -> tuple[Item, ...]:
     """Turn an uploaded file into a drawing.
 
     Args:
         data: The contents of the file.
+        crop: The part of the photo to use.
 
     Returns:
         The items.
     """
     with _TRACING:
-        return trace(read_photo(data))
+        return trace(read_photo(data, crop))
 
 
-async def _read_upload(request: Request) -> bytes:
-    """Receive the uploaded photo, from whichever field was used.
+async def _read_upload(request: Request) -> tuple[bytes, Crop]:
+    """Receive the uploaded photo, from whichever field was used, and the part of it to use.
 
     Args:
         request: The current request.
 
     Returns:
-        The contents of the file.
+        The contents of the file, and the area to crop it to.
 
     Raises:
-        _ChoiceError: If no file was chosen, or two were.
+        _FormError: If no file was chosen, or two were, or the area is not valid.
         PhotoError: If the file is too large.
     """
     # Leaving this block deletes the temporary file that holds a large upload.
-    async with request.form(max_files=len(_PHOTO_FIELDS), max_fields=1) as form:
+    async with request.form(
+        max_files=len(_PHOTO_FIELDS), max_fields=len(Crop.model_fields)
+    ) as form:
         # Browsers also send the fields that were left empty, without a file name.
         photos = [
             value
@@ -163,14 +167,19 @@ async def _read_upload(request: Request) -> bytes:
         ]
         if not photos:
             msg = "Choose a photo to import."
-            raise _ChoiceError(msg)
+            raise _FormError(msg)
         if len(photos) > 1:
             msg = "Choose one photo, not two."
-            raise _ChoiceError(msg)
+            raise _FormError(msg)
+        try:
+            crop = Crop.model_validate(dict(form))
+        except ValidationError:
+            msg = "That crop area can't be used. Choose the photo again."
+            raise _FormError(msg) from None
         photo = photos[0]
         if photo.size is None or photo.size > MAX_PHOTO_BYTES:
             raise PhotoError(PhotoProblem.TOO_LARGE)
-        return await photo.read()
+        return await photo.read(), crop
 
 
 @router.get("", response_class=HTMLResponse)
@@ -213,9 +222,9 @@ async def upload(request: Request) -> Response:
     if int(length) > _MAX_FORM_BYTES:
         return _upload_page(request, status_code=413, message=_TOO_LARGE)
     try:
-        data = await _read_upload(request)
-        items = await run_in_threadpool(_convert, data)
-    except _ChoiceError as error:
+        data, crop = await _read_upload(request)
+        items = await run_in_threadpool(_convert, data, crop)
+    except _FormError as error:
         return _upload_page(request, status_code=422, message=str(error))
     except (PhotoError, TracingError) as error:
         status_code, message = _REFUSALS[error.problem]

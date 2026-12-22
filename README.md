@@ -25,8 +25,8 @@ keeps approved people signed in to the Blackboard; visitors who don't sign in ge
 
 ## Build the drawing module
 
-Freehand drawing on the Blackboard is written in Java (`blackboard-pen/`) and compiled to JavaScript
-by [TeaVM](https://teavm.org). Build it before running the tests or deploying, and again after
+Freehand drawing on the Blackboard, and cropping photos to import, are written in Java
+(`blackboard-pen/`) and compiled to JavaScript by [TeaVM](https://teavm.org). Build it before running the tests or deploying, and again after
 changing anything in `blackboard-pen/`:
 
 ```bash
@@ -35,7 +35,7 @@ mvn -f blackboard-pen/pom.xml package
 
 This replaces `src/website/static/blackboard-pen/`, which is git-ignored. The tests and the Docker
 build fail if it is missing or doesn't match `blackboard-pen/`. Without it the site still runs, but
-nobody can draw.
+nobody can draw, and photos are imported whole.
 
 Format the Java with:
 

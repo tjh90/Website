@@ -11,7 +11,7 @@ not change.
 | "Choose a photo" | Always shown. Described by the accepted formats and size. |
 | Crop group, `#crop` | Labelled "Crop". Hidden until a photo is showing. |
 | – photo | The right way up, whole, fitting the screen without sideways scrolling, with `alt` text |
-| – shade and corners | Outside the crop is darkened. Four round corners with 44 px touch targets, visible on light and dark photos. `aria-hidden`. |
+| – shade and corners | Outside the crop is darkened. Four round corners, visible on light and dark photos, with 44 px touch targets that lie mostly outside the area so that they stay apart when it is small. `aria-hidden`. |
 | – four sliders | "Left edge", "Top edge", "Right edge", "Bottom edge" |
 | "Preview", progress, "Back to the board" | As before |
 
@@ -27,11 +27,12 @@ not change.
 - Rotating the phone keeps the photo and the area.
 - If the photo cannot be shown: "This photo can't be shown here, so it can't be cropped. You can still try to import it."
 - After a refusal the page starts afresh, without a photo.
+- Reloading does the same.
 
 ## Rules
 
 - WCAG 2.2 AA in both themes, at 320 px, by keyboard alone and by touch without dragging.
-- No `style` attributes.
+- No `style` attributes in the HTML. The module positions the corners through the browser's style interface, which the policy allows.
 
 ## Drawing module
 

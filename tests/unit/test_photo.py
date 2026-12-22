@@ -8,9 +8,10 @@ from typing import Final
 import numpy as np
 import pytest
 from PIL import Image, ImageOps
+from pydantic import ValidationError
 
 from tests.photo_samples import Pixels, blackboard, encode
-from website.blackboard.photo import PhotoError, PhotoProblem, read_photo
+from website.blackboard.photo import Crop, PhotoError, PhotoProblem, read_photo
 
 # How each orientation tag says that the stored picture was turned.
 _STORED: Final = {
@@ -122,3 +123,82 @@ def test_too_many_pixels(monkeypatch: pytest.MonkeyPatch, size: tuple[int, int])
 
     monkeypatch.setattr(Image.Image, "load", load)
     assert _problem(_huge_png(*size)) is PhotoProblem.TOO_LARGE
+
+
+# Cropping (specs/006-mobile-camera-crop)
+
+
+def test_crop_defaults() -> None:
+    """The whole photo is used unless something else is asked for."""
+    assert Crop() == Crop(left=0, top=0, right=100, bottom=100)
+    assert Crop.model_validate({"left": "12.5"}) == Crop(left=12.5)
+
+
+@pytest.mark.parametrize(
+    "area",
+    [
+        {"left": 95},
+        {"right": 5},
+        {"left": 40, "right": 45, "top": 95},
+        {"left": 0.5, "top": 99.5 - 5, "bottom": 99.5},
+    ],
+)
+def test_smallest_crops(area: dict[str, float]) -> None:
+    """An area may be as small as 5% each way."""
+    Crop.model_validate(area)
+
+
+@pytest.mark.parametrize("side", ["left", "top", "right", "bottom"])
+@pytest.mark.parametrize("value", ["", "x", "nan", "inf", "-inf", "-0.5", "100.5", None])
+def test_impossible_edges(side: str, value: str | None) -> None:
+    """An edge must be a number within the photo."""
+    with pytest.raises(ValidationError):
+        Crop.model_validate({side: value})
+
+
+@pytest.mark.parametrize(
+    "area",
+    [{"left": 95.5}, {"bottom": 4.5}, {"left": 60, "right": 40}, {"top": 50, "bottom": 50}],
+)
+def test_impossible_crops(area: dict[str, float]) -> None:
+    """Edges may not cross, or be less than 5% apart."""
+    with pytest.raises(ValidationError):
+        Crop.model_validate(area)
+
+
+@pytest.mark.parametrize("orientation", list(_STORED))
+def test_crop_as_seen(orientation: int) -> None:
+    """The area is of the upright photo, however it is stored (006 FR-008)."""
+    turn = _STORED[orientation]
+    image = Image.fromarray(_quarters())
+    stored = image if turn is None else image.transpose(turn)
+    data = encode(np.asarray(stored), "PNG", orientation=orientation)
+    # Only the top right quarter, which is one colour.
+    picture = read_photo(data, Crop(left=50, bottom=50))
+    assert picture.shape == (1800, 2400, 3)
+    assert (picture == _quarters()[0, -1]).all()
+
+
+def test_crop_changes_the_shape() -> None:
+    """The chosen part, not the photo, is fitted to the board."""
+    data = encode(_quarters(1000, 1000), "PNG")
+    assert read_photo(data, Crop(top=25, bottom=50)).shape == (600, 2400, 3)
+    tiny = encode(_quarters(1, 1), "PNG")
+    assert read_photo(tiny, Crop(left=95, top=95)).shape == (1800, 1800, 3)
+
+
+@pytest.mark.parametrize("orientation", [1, 6])
+def test_small_crop_keeps_detail(orientation: int) -> None:
+    """A small part of a large JPEG is read at full size, not enlarged from a reduced one."""
+    lines = np.zeros((4800, 4800, 3), np.uint8)
+    lines[:, ::4] = lines[:, 1::4] = 255
+    stored = np.rot90(lines) if orientation == 6 else lines
+    picture = read_photo(encode(stored, orientation=orientation), Crop(right=25, bottom=25))
+    # The lines are far too fine to survive being reduced.
+    assert picture[900, 200:1600].std() > 60
+
+
+def test_whole_photo_is_read_as_before() -> None:
+    """Not cropping changes nothing (006 SC-004)."""
+    data = encode(blackboard().picture)
+    assert np.array_equal(read_photo(data), read_photo(data, Crop()))

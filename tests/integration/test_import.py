@@ -293,6 +293,69 @@ def test_refused_camera_photos(
     assert _message(response.text) == message
 
 
+# Cropping (specs/006-mobile-camera-crop)
+
+
+def _crop(client: TestClient, area: dict[str, str]) -> Response:
+    """Send a photo with the area to use."""
+    return client.post(_PATH, files={"photo": ("a.png", simple_photo())}, data=area)
+
+
+def test_crop_controls(editor_client: TestClient) -> None:
+    """The sliders that hold the area start with the whole photo (006 FR-007)."""
+    tags = re.findall(r'<input[^>]* type="range"[^>]*>', editor_client.get(_PATH).text)
+    values = {}
+    for tag in tags:
+        assert 'min="0" max="100" step="0.5"' in tag
+        field = dict(re.findall(r'(\w+)="([^"]*)"', tag))
+        values[field["name"]] = field["value"]
+    assert values == {"left": "0", "top": "0", "right": "100", "bottom": "100"}
+
+
+@pytest.mark.parametrize(
+    ("area", "colours"),
+    [
+        ({}, [Colour.WHITE, Colour.RED]),
+        ({"left": "0", "top": "0", "right": "100", "bottom": "100"}, [Colour.WHITE, Colour.RED]),
+        ({"bottom": "44.5"}, [Colour.WHITE]),
+        ({"top": "44.5", "right": "80"}, [Colour.RED]),
+    ],
+    ids=["no-fields", "whole", "top", "bottom"],
+)
+def test_crop(
+    editor_client: TestClient, board: BoardStore, area: dict[str, str], colours: list[Colour]
+) -> None:
+    """Only marks inside the area are imported (006 SC-003)."""
+    response = _crop(editor_client, area)
+    assert response.status_code == 303, response.text
+    editor_client.post(f"{response.headers['location']}/replace")
+    assert [item.colour for item in board.read().items] == colours
+
+
+@pytest.mark.parametrize(
+    "area",
+    [
+        {"left": "x"},
+        {"left": ""},
+        {"top": "nan"},
+        {"right": "inf"},
+        {"bottom": "101"},
+        {"left": "-1"},
+        {"left": "60", "right": "40"},
+        {"top": "50", "bottom": "54"},
+    ],
+    ids=str,
+)
+def test_refused_crops(
+    editor_client: TestClient, board: BoardStore, before: Item, area: dict[str, str]
+) -> None:
+    """The server checks the area itself (006 FR-009)."""
+    response = _crop(editor_client, area)
+    assert response.status_code == 422
+    assert _message(response.text) == "That crop area can't be used. Choose the photo again."
+    assert board.read().items == (before,)
+
+
 def test_only_editors_can_send_camera_photos(client: TestClient) -> None:
     """The camera field is not a way around signing in (006 FR-004)."""
     files = {"camera": ("a.png", simple_photo())}

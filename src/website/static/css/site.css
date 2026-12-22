@@ -894,11 +894,22 @@ polyline {
   gap: 0.5rem;
 }
 
-.import-form label {
+.photo-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+}
+
+.photo-choice {
+  position: relative;
+}
+
+.photo-choice label {
+  display: block;
   font-weight: bold;
 }
 
-.import-form input {
+.photo-choice input {
   max-width: 100%;
   min-height: var(--menu-button-size);
   font: inherit;
@@ -909,8 +920,164 @@ polyline {
    attribute applies. */
 @media (pointer: coarse), (hover: none) {
   .camera-choice {
-    display: contents;
+    display: block;
   }
+}
+
+/* The module shows the chosen photo, so the browser's own controls, which show its name, can give
+   way to buttons that say what they do. */
+html[data-pen="ready"] .photo-choice label {
+  min-height: var(--menu-button-size);
+  padding: 0.5rem 1.5rem;
+  border: 2px solid var(--color-link);
+  border-radius: 0.25rem;
+  color: var(--color-link);
+  cursor: pointer;
+}
+
+html[data-pen="ready"] .photo-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-pen="ready"] .photo-choice:has(:focus-visible) label {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+html[data-pen="ready"] .crop-first,
+html:not([data-pen="ready"]) .crop-here {
+  display: none;
+}
+
+.crop {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.crop legend {
+  padding: 0;
+  font-weight: bold;
+}
+
+/* The margin leaves room for the corners, away from the edge of the screen. Selecting or dragging
+   the photo itself would interrupt moving a corner. */
+.crop-area {
+  -webkit-user-select: none;
+  user-select: none;
+  position: relative;
+  width: fit-content;
+  margin: 2rem 1.5rem;
+}
+
+.crop-area img {
+  display: block;
+  max-height: 65svh;
+}
+
+.crop-area > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.crop-shade {
+  fill: rgb(0 0 0 / 0.6);
+}
+
+/* Black and white, to show up on any photo. */
+.crop-frame {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  outline: 1px solid #000;
+}
+
+/* A corner's target lies mostly outside the area, so that the four can be told apart when the area
+   is small. The module moves corners by `left` and `top`. */
+.crop-corner {
+  --outside: -32px;
+  --inside: -12px;
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+}
+
+.crop-corner::before {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: #fff;
+}
+
+#crop-top-left,
+#crop-bottom-left {
+  left: 0;
+  margin-left: var(--outside);
+}
+
+#crop-top-right,
+#crop-bottom-right {
+  left: 100%;
+  margin-left: var(--inside);
+}
+
+#crop-top-left,
+#crop-top-right {
+  top: 0;
+  margin-top: var(--outside);
+}
+
+#crop-bottom-left,
+#crop-bottom-right {
+  top: 100%;
+  margin-top: var(--inside);
+}
+
+:is(#crop-top-left, #crop-bottom-left)::before {
+  right: 0;
+}
+
+:is(#crop-top-left, #crop-top-right)::before {
+  bottom: 0;
+}
+
+#crop-top-left,
+#crop-bottom-right {
+  cursor: nwse-resize;
+}
+
+#crop-top-right,
+#crop-bottom-left {
+  cursor: nesw-resize;
+}
+
+.crop-edges {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 24rem);
+  align-items: center;
+  column-gap: var(--space);
+}
+
+.crop-edges input {
+  width: 100%;
+  min-height: var(--menu-button-size);
+  margin: 0;
+  accent-color: var(--color-link);
 }
 
 /* Hidden but in its place, so that nothing moves when it appears. */

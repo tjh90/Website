@@ -88,24 +88,24 @@ preview from outside the crop.
 
 ### Shared pointer code (no change in behaviour)
 
-- [ ] T008 [US2] Create `PEN/Position.java`: a record of `x` and `y` from 0 to 1, with a method that finds where a `PointerEvent` is within an element, kept inside it. Make `Board.locate` in `PEN/Board.java` use it and scale to 1200 × 900.
-- [ ] T009 [US2] Create `PEN/Drag.java` from the gesture handling in `PEN/Pen.java`: start only for the primary pointer's main button on an accepted target; capture the pointer; report press, move and release; ignore other pointers; end on `pointercancel`, and when a move arrives with no button pressed (Firefox); allow its owner to stop it early, as the pen does at 500 points. Make `Pen` use it. Depends on T008.
-- [ ] T010 [US2] Create `PEN/Main.java`, which starts the pen and then sets `data-pen="ready"`. Move `main` there from `PEN/Pen.java` and set `mainClass` in `blackboard-pen/pom.xml`. Depends on T009.
-- [ ] T011 [US2] Build, then run `tests/e2e/test_blackboard_drawing.py` and `tests/integration/test_pen_files.py` **unedited**, in Chromium and Firefox. All must pass. Commit this separately. Depends on T010.
+- [X] T008 [US2] Create `PEN/Position.java`: a record of `x` and `y` from 0 to 1, with a method that finds where a `PointerEvent` is within an element, kept inside it. Make `Board.locate` in `PEN/Board.java` use it and scale to 1200 × 900.
+- [X] T009 [US2] Create `PEN/Drag.java` from the gesture handling in `PEN/Pen.java`: start only for the primary pointer's main button on an accepted target; capture the pointer; report press, move and release; ignore other pointers; end on `pointercancel`, and when a move arrives with no button pressed (Firefox); allow its owner to stop it early, as the pen does at 500 points. Make `Pen` use it. Depends on T008.
+- [X] T010 [US2] Create `PEN/Main.java`, which starts the pen and then sets `data-pen="ready"`. Move `main` there from `PEN/Pen.java` and set `mainClass` in `blackboard-pen/pom.xml`. Depends on T009.
+- [X] T011 [US2] Build, then run `tests/e2e/test_blackboard_drawing.py` and `tests/integration/test_pen_files.py` **unedited**, in Chromium and Firefox. All must pass. Commit this separately. Depends on T010.
 
 ### Tests for User Story 2
 
-- [ ] T012 [P] [US2] Extend `tests/unit/test_photo.py`:
+- [X] T012 [P] [US2] Extend `tests/unit/test_photo.py`:
   - crop area rules, quoted from [data-model.md](data-model.md#crop-area): `left` and `top` default to 0, `right` and `bottom` to 100; all 0–100; "`right` at least `left` + 5", "`bottom` at least `top` + 5"; "Finite numbers only. Anything else is refused, not corrected"
   - only the chosen part remains, for each stored orientation (FR-008)
   - a small crop of a large JPEG is as sharp as cropping it at full size first
   - whole-photo defaults give exactly the same picture as no crop (SC-004)
-- [ ] T013 [P] [US2] Extend `tests/integration/test_import.py`:
+- [X] T013 [P] [US2] Extend `tests/integration/test_import.py`:
   - cropping a photo with marks inside and outside gives only those inside (SC-003); missing crop fields use the whole photo
   - text, `nan`, `inf`, out-of-range, reversed and too-small areas give `422` and "That crop area can't be used. Choose the photo again.", with the board unchanged
   - the four sliders are in the page, with `min="0"`, `max="100"`, `step="0.5"` and the right defaults
-- [ ] T014 [P] [US2] Extend `tests/integration/test_headers.py`: `img-src` is exactly `'self' blob:`, on every page, and `script-src` is still only `'self'`.
-- [ ] T015 [P] [US2] Extend `tests/e2e/test_import.py`, marked for Firefox too:
+- [X] T014 [P] [US2] Extend `tests/integration/test_headers.py`: `img-src` is exactly `'self' blob:`, on every page, and `script-src` is still only `'self'`.
+- [X] T015 [P] [US2] Extend `tests/e2e/test_import.py`, marked for Firefox too:
   - a chosen photo appears upright with the whole area selected; choosing another resets the area and clears the other field
   - dragging each corner moves its two edges and sliders, and the opposite corner stays still; it stops 5% before that corner and at the photo's edge
   - moving a slider by keyboard moves the corners
@@ -117,15 +117,15 @@ preview from outside the crop.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] In `src/website/blackboard/photo.py`, add the validated crop area (Pydantic) and an optional crop argument to `read_photo`. Crop after turning upright and before scaling. Request a JPEG reduction that leaves enough detail for the cropped part, whichever way the photo is stored. Skip all of this for the whole photo ([R7](research.md#r7-cropping-on-the-server)). Depends on T012.
-- [ ] T017 [US2] In `src/website/blackboard/import_routes.py`, read `left`, `top`, `right` and `bottom` (`max_fields=4`), refuse an invalid area, and pass a valid one through `_convert` to `read_photo`. Update tests that replace `_convert`. Depends on T013 and T016.
-- [ ] T018 [P] [US2] In `src/website/app.py`, change `img-src 'self'` to `img-src 'self' blob:`, with a comment saying why it applies to every page ([R4](research.md#r4-where-the-photo-is-while-it-is-being-cropped)). Depends on T014.
-- [ ] T019 [US2] In `src/website/templates/blackboard/import.html`, per [contracts/page-layout.md](contracts/page-layout.md): add the hidden `#crop` group with the photo, SVG shade and corners (positions as percentages, `aria-hidden`) and four labelled sliders; the message for a photo that cannot be shown; `autocomplete="off"` on the form; the module's script, as in `blackboard.html`. Update the instructions, showing "crop it first" only while cropping is unavailable, and keep asking for a square-on photo (FR-014). Depends on T005 and T015.
-- [ ] T020 [US2] In `src/website/static/css/site.css`: make the two choices look like buttons under `html[data-pen="ready"]`, keeping a visible focus outline; fit the photo to the screen with a margin for the corners; style the shade, corners (44 px targets, visible on light and dark) and sliders; `touch-action: none` on corners only. Depends on T006 and T019.
-- [ ] T021 [P] [US2] Create `PEN/ObjectUrls.java`: a `@JSClass(name = "URL")` binding for `createObjectURL` and `revokeObjectURL`. Depends on T011.
-- [ ] T022 [US2] Create `PEN/CropView.java`: finds the import page's parts each time they are needed, shows or hides the crop, reads and sets sliders, and places the shade and corners by SVG attributes. Depends on T019 and T021.
-- [ ] T023 [US2] Create `PEN/Crop.java` and start it from `PEN/Main.java`. Listen on the document for file choices, slider changes and corner `Drag`s. Show the photo and release its address once loaded or failed; clear the other file field; reset the area for each new photo; keep edges 5% apart; handle a choice cleared, a photo that cannot be shown, and one chosen before the module was ready. Depends on T011 and T022.
-- [ ] T024 [US2] Build, run T012 to T015 and the drawing tests in both browsers, and fix any failure. Depends on T016 to T023.
+- [X] T016 [US2] In `src/website/blackboard/photo.py`, add the validated crop area (Pydantic) and an optional crop argument to `read_photo`. Crop after turning upright and before scaling. Request a JPEG reduction that leaves enough detail for the cropped part, whichever way the photo is stored. Skip all of this for the whole photo ([R7](research.md#r7-cropping-on-the-server)). Depends on T012.
+- [X] T017 [US2] In `src/website/blackboard/import_routes.py`, read `left`, `top`, `right` and `bottom` (`max_fields=4`), refuse an invalid area, and pass a valid one through `_convert` to `read_photo`. Update tests that replace `_convert`. Depends on T013 and T016.
+- [X] T018 [P] [US2] In `src/website/app.py`, change `img-src 'self'` to `img-src 'self' blob:`, with a comment saying why it applies to every page ([R4](research.md#r4-where-the-photo-is-while-it-is-being-cropped)). Depends on T014.
+- [X] T019 [US2] In `src/website/templates/blackboard/import.html`, per [contracts/page-layout.md](contracts/page-layout.md): add the hidden `#crop` group with the photo, SVG shade and corners (positions as percentages, `aria-hidden`) and four labelled sliders; the message for a photo that cannot be shown; `autocomplete="off"` on the form; the module's script, as in `blackboard.html`. Update the instructions, showing "crop it first" only while cropping is unavailable, and keep asking for a square-on photo (FR-014). Depends on T005 and T015.
+- [X] T020 [US2] In `src/website/static/css/site.css`: make the two choices look like buttons under `html[data-pen="ready"]`, keeping a visible focus outline; fit the photo to the screen with a margin for the corners; style the shade, corners (44 px targets, visible on light and dark) and sliders; `touch-action: none` on corners only. Depends on T006 and T019.
+- [X] T021 [P] [US2] Create `PEN/ObjectUrls.java`: a `@JSClass(name = "URL")` binding for `createObjectURL` and `revokeObjectURL`. Depends on T011.
+- [X] T022 [US2] Create `PEN/CropView.java`: finds the import page's parts each time they are needed, shows or hides the crop, reads and sets sliders, and places the shade and corners by SVG attributes. Depends on T019 and T021.
+- [X] T023 [US2] Create `PEN/Crop.java` and start it from `PEN/Main.java`. Listen on the document for file choices, slider changes and corner `Drag`s. Show the photo and release its address once loaded or failed; clear the other file field; reset the area for each new photo; keep edges 5% apart; handle a choice cleared, a photo that cannot be shown, and one chosen before the module was ready. Depends on T011 and T022.
+- [X] T024 [US2] Build, run T012 to T015 and the drawing tests in both browsers, and fix any failure. Depends on T016 to T023.
 
 **Checkpoint**: Both stories work.
 
@@ -133,11 +133,11 @@ preview from outside the crop.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T025 [P] Extend `tests/e2e/test_accessibility.py`: the import page with a photo being cropped, in both themes; a whole import by keyboard alone; 320 px width without sideways scrolling; corner targets of at least 44 px.
-- [ ] T026 [P] Update `README.md`: the Java module also handles cropping, and what is lost without it.
-- [ ] T027 [P] Check that `BLACKBOARD_STATEMENT` in `src/website/content.py` is still accurate (FR-015). Change it only if it is not.
-- [ ] T028 Run every gate in `README.md`: lock file, Ruff format and lint, ty, the Maven build, all tests in Chromium, the `firefox` tests, and the Docker build. Fix any failure.
-- [ ] T029 Work through "On a computer" in [quickstart.md](quickstart.md) in a browser, with generated photos.
+- [X] T025 [P] Extend `tests/e2e/test_accessibility.py`: the import page with a photo being cropped, in both themes; a whole import by keyboard alone; 320 px width without sideways scrolling; corner targets of at least 44 px.
+- [X] T026 [P] Update `README.md`: the Java module also handles cropping, and what is lost without it.
+- [X] T027 [P] Check that `BLACKBOARD_STATEMENT` in `src/website/content.py` is still accurate (FR-015). Change it only if it is not.
+- [ ] T028 Run every gate in `README.md`: lock file, Ruff format and lint, ty, the Maven build, all tests in Chromium, the `firefox` tests, and the Docker build. Fix any failure. **Remaining: the Docker build, which CI runs on a pull request. All else passes.**
+- [X] T029 Work through "On a computer" in [quickstart.md](quickstart.md) in a browser, with generated photos.
 - [ ] T030 **Owner, on real phones and the Raspberry Pi**: deploy, then follow the rest of "On real phones" and "On the Raspberry Pi" in [quickstart.md](quickstart.md). Record the timings in [research.md](research.md) R7.
 
 ---

@@ -80,6 +80,9 @@ Sources for R1 and R2: [MDN: capture](https://developer.mozilla.org/en-US/docs/W
   corners crossing.
 - SVG accepts percentages for positions, so nothing needs an inline style, which the policy forbids. Spike: correct in both
   browsers, and corners stay round whatever the photo's shape.
+- **Found while building**: the corners are HTML elements over the SVG, not part of it. Chromium ignored `touch-action` on shapes
+  inside an SVG, so the page scrolled while a corner was dragged. Text selection and dragging of the photo also have to be turned
+  off, because they ended a drag after its first step.
 - **Alternatives considered**: focusable corners with our own key handling, which needs more code and has no standard
   two-dimensional role; a JavaScript cropping library, which would be another dependency and often relies on inline styles.
 
@@ -88,7 +91,7 @@ Sources for R1 and R2: [MDN: capture](https://developer.mozilla.org/en-US/docs/W
 - **Decision**: take two parts out of `Pen` and `Board`:
   - `Drag`: follows one mouse, finger or stylus from press to release, including capture, ignoring other fingers, and Firefox's
     missing release outside the window
-  - `Position`: where a pointer is within an element, from 0 to 1 each way, kept inside it
+  - `Position`: where a pointer is, as a fraction of an element each way
 - `Pen` keeps lines, colours and sending. `Board` scales a `Position` to 1200 × 900. `Crop` turns one into slider values.
 - **One compiled module**, `pen.js`, started by a new `Main` class. It listens on the document, so it does not matter which
   page loaded it: a module runs only once, and in-place navigation between the board and the import page would otherwise leave
@@ -96,6 +99,7 @@ Sources for R1 and R2: [MDN: capture](https://developer.mozilla.org/en-US/docs/W
 - The folder, `pen.js` and `data-pen` keep their names, so the Docker build and CI do not change.
 - **Bindings**: TeaVM provides chosen files and images, but not `URL.createObjectURL`. Spike: a small `@JSClass` declaration
   supplies it, with no JavaScript, and the module grows from 18.9 KB to 20.6 KB with a basic crop.
+  As built it is 26 KB (10 KB compressed). It counts in whole slider steps, because parsing decimals in TeaVM added 50 KB.
 - **Alternatives considered**: two compiled modules, which duplicate TeaVM's runtime and the build.
 
 ## R7. Cropping on the server

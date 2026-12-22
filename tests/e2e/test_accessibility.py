@@ -138,6 +138,24 @@ def test_import_no_serious_violations(
         photo.set_input_files({"name": "a.png", "mimeType": "image/png", "buffer": data})
         photo.focus()
         page.keyboard.press("Tab")
+        if heading == "Check your import":
+            expect(page.get_by_role("group", name="Crop")).to_be_visible()
+            check()
+            targets = page.locator(".crop-corner")
+            expect(targets).to_have_count(4)
+            for target in targets.all():
+                box = target.bounding_box()
+                assert box
+                assert min(box["width"], box["height"]) >= 44
+                assert box["x"] >= 0
+                assert box["x"] + box["width"] <= 320
+            for edge, key in (("Left", "ArrowRight"), ("Top", "ArrowRight")):
+                expect(page.get_by_label(f"{edge} edge")).to_be_focused()
+                page.keyboard.press(key)
+                page.keyboard.press("Tab")
+            for edge in ("Right", "Bottom"):
+                expect(page.get_by_label(f"{edge} edge")).to_be_focused()
+                page.keyboard.press("Tab")
         expect(page.get_by_role("button", name="Preview")).to_be_focused()
         with page.expect_response("**/blackboard/import"):
             page.keyboard.press("Enter")
