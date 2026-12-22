@@ -4,6 +4,7 @@ import re
 import sqlite3
 import tempfile
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from typing import Final
 
@@ -324,7 +325,9 @@ def test_refused_without_reading(app: FastAPI, changes: dict[str, str | None], s
         if message["type"] == "http.response.start":
             statuses.append(message["status"])
 
-    anyio.run(app, scope, receive, send)
+    # In its own thread, because Playwright leaves an event loop running in the main one.
+    with ThreadPoolExecutor(1) as pool:
+        pool.submit(anyio.run, app, scope, receive, send).result()
     assert statuses == [status]
 
 
