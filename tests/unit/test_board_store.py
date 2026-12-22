@@ -1,13 +1,28 @@
 """Unit tests for :mod:`website.blackboard.store`."""
 
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
+from typing import Final
 
 import pytest
 
 from website.blackboard.board import MAX_ITEMS, Item, new_stroke
 from website.blackboard.store import BoardStore
+
+# The tables as they were before drawings had a thickness.
+_OLD_TABLES: Final = """
+CREATE TABLE stroke (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, colour TEXT NOT NULL, points TEXT NOT NULL
+);
+CREATE TABLE board (
+    only_row INTEGER PRIMARY KEY CHECK (only_row = 1), version INTEGER NOT NULL
+);
+INSERT INTO board VALUES (1, 7);
+INSERT INTO stroke (colour, points) VALUES ('red', '10,20 30,40'), ('blue', '5,5');
+"""
 
 
 @pytest.fixture
@@ -64,10 +79,52 @@ def test_missing_items_are_reported(store: BoardStore) -> None:
 
 def test_oldest_items_go_when_full(store: BoardStore) -> None:
     """Adding to a full board removes the oldest item first (FR-016)."""
-    items = [store.add(_stroke()) for _ in range(MAX_ITEMS)]
-    assert len(store.read().items) == MAX_ITEMS
+    store.replace([_stroke()] * MAX_ITEMS)
+    items = store.read().items
+    assert len(items) == MAX_ITEMS
     newest = store.add(_stroke("1,1"))
     assert store.read().items == (*items[1:], newest)
+
+
+def test_thickness_is_kept(store: BoardStore) -> None:
+    """Items keep their own thickness."""
+    items = [store.add(replace(_stroke(), thickness=thickness)) for thickness in (1, 6, 40)]
+    assert store.read().items == tuple(items)
+
+
+def test_replace(store: BoardStore) -> None:
+    """Replacing swaps everything as one change, in order, with new ids."""
+    last = [store.add(_stroke()) for _ in range(3)][-1]
+    new = [replace(_stroke("5,5", "blue"), thickness=20), _stroke("1,1")]
+    store.replace(new)
+    board = store.read()
+    assert [replace(item, id=0) for item in board.items] == new
+    assert min(item.id for item in board.items) > last.id
+    assert board.version == 4
+
+
+def test_failed_replace_changes_nothing(store: BoardStore) -> None:
+    """If the new items cannot all be stored, the old board remains (FR-018)."""
+    store.add(_stroke())
+    before = store.read()
+    with pytest.raises(ValueError, match="2001"):
+        store.replace([_stroke()] * (MAX_ITEMS + 1))
+    broken = replace(_stroke(), thickness=None)
+    with pytest.raises(sqlite3.IntegrityError):
+        store.replace([_stroke(), broken])
+    assert store.read() == before
+
+
+def test_old_boards_are_upgraded(path: Path) -> None:
+    """Drawings made before thickness existed are kept and look the same (FR-015)."""
+    path.parent.mkdir()
+    with closing(sqlite3.connect(path)) as connection:
+        connection.executescript(_OLD_TABLES)
+    expected = (replace(_stroke(), id=1), replace(_stroke("5,5", "blue"), id=2))
+    for _ in range(2):
+        board = BoardStore(path).read()
+        assert board.items == expected
+        assert board.version == 7
 
 
 def test_clear(store: BoardStore) -> None:

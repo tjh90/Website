@@ -12,8 +12,11 @@ from typing import Final
 
 BOARD_WIDTH: Final = 1200
 BOARD_HEIGHT: Final = 900
-MAX_ITEMS: Final = 500
+MAX_ITEMS: Final = 2000
 MAX_POINTS: Final = 500
+# Line thickness, in board units, of anything drawn by hand; and the thickest there can be.
+PEN_THICKNESS: Final = 6
+MAX_THICKNESS: Final = 40
 # Id of an item that has not been stored yet.
 UNSAVED_ID: Final = 0
 
@@ -62,11 +65,13 @@ class Item:
         id: Identity and drawing order, or :data:`UNSAVED_ID`.
         colour: Its palette colour.
         points: Its path; at least one point.
+        thickness: Line thickness in board units, 1 to :data:`MAX_THICKNESS`.
     """
 
     id: int
     colour: Colour
     points: tuple[Point, ...]
+    thickness: int = PEN_THICKNESS
 
     @property
     def label(self) -> str:

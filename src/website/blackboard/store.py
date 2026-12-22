@@ -1,13 +1,20 @@
 """SQLite storage for the Blackboard."""
 
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import closing, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 
-from website.blackboard.board import MAX_ITEMS, Colour, Item, format_points, parse_points
+from website.blackboard.board import (
+    MAX_ITEMS,
+    PEN_THICKNESS,
+    Colour,
+    Item,
+    format_points,
+    parse_points,
+)
 
 DATABASE_NAME: Final = "board.sqlite3"
 
@@ -26,8 +33,13 @@ CREATE TABLE IF NOT EXISTS board (
 );
 INSERT OR IGNORE INTO board VALUES (1, 0);
 """
+# Boards made before drawings had a thickness lack this column, so it is always added separately.
+_ADD_THICKNESS: Final = (
+    f"ALTER TABLE stroke ADD COLUMN thickness INTEGER NOT NULL DEFAULT {PEN_THICKNESS}"
+)
+_INSERT: Final = "INSERT INTO stroke (colour, points, thickness) VALUES (?, ?, ?)"
 
-type _Row = tuple[int, str, str]
+type _Row = tuple[int, str, str, int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,13 +59,25 @@ def _to_item(row: _Row) -> Item:
     """Build an item from a database row.
 
     Args:
-        row: Every column of the ``stroke`` table, in order.
+        row: The id, colour, points and thickness.
 
     Returns:
         The item.
     """
-    item_id, colour, points = row
-    return Item(item_id, Colour(colour), parse_points(points))
+    item_id, colour, points, thickness = row
+    return Item(item_id, Colour(colour), parse_points(points), thickness)
+
+
+def _to_values(item: Item) -> tuple[str, str, int]:
+    """Get the values to store for an item.
+
+    Args:
+        item: The item.
+
+    Returns:
+        The parameters of the insert statement.
+    """
+    return item.colour.value, format_points(item.points), item.thickness
 
 
 class BoardStore:
@@ -73,6 +97,10 @@ class BoardStore:
         with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(_SCHEMA)
+        with self._transaction("BEGIN IMMEDIATE") as connection:
+            columns = connection.execute("SELECT name FROM pragma_table_info('stroke')")
+            if ("thickness",) not in columns.fetchall():
+                connection.execute(_ADD_THICKNESS)
 
     def _connect(self) -> sqlite3.Connection:
         """Open a connection that leaves transactions to the caller.
@@ -121,7 +149,9 @@ class BoardStore:
         """
         with self._transaction("BEGIN") as connection:
             (version,) = connection.execute("SELECT version FROM board").fetchone()
-            rows = connection.execute("SELECT * FROM stroke ORDER BY id")
+            rows = connection.execute(
+                "SELECT id, colour, points, thickness FROM stroke ORDER BY id"
+            )
             return Board(version, tuple(map(_to_item, rows)))
 
     def version(self) -> int:
@@ -144,10 +174,7 @@ class BoardStore:
             The item with its new id.
         """
         with self._change() as connection:
-            (item_id,) = connection.execute(
-                "INSERT INTO stroke (colour, points) VALUES (?, ?) RETURNING id",
-                (item.colour.value, format_points(item.points)),
-            ).fetchone()
+            (item_id,) = connection.execute(f"{_INSERT} RETURNING id", _to_values(item)).fetchone()
             connection.execute(
                 "DELETE FROM stroke WHERE id <= "
                 "(SELECT id FROM stroke ORDER BY id DESC LIMIT 1 OFFSET ?)",
@@ -169,6 +196,22 @@ class BoardStore:
         with self._change() as connection:
             cursor = connection.execute("DELETE FROM stroke WHERE id = ?", (item_id,))
             return cursor.rowcount > 0
+
+    def replace(self, items: Sequence[Item]) -> None:
+        """Replace everything on the board in one step.
+
+        Args:
+            items: The new items, bottom first; their ids are ignored.
+
+        Raises:
+            ValueError: If there are more than the board can hold. Nothing is changed.
+        """
+        if len(items) > MAX_ITEMS:
+            msg = f"The board can't hold {len(items)} items"
+            raise ValueError(msg)
+        with self._change() as connection:
+            connection.execute("DELETE FROM stroke")
+            connection.executemany(_INSERT, map(_to_values, items))
 
     def clear(self) -> int:
         """Remove every item.

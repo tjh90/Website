@@ -42,9 +42,9 @@ the tests first and confirm they fail before implementing.
 
 **Purpose**: Dependencies, proved to load where the site runs.
 
-- [ ] T001 Run `uv add opencv-contrib-python-headless pillow numpy` to update `pyproject.toml` and `uv.lock` (add `--system-certs` if uv reports `UnknownIssuer`). Confirm that `uv lock --check` passes and that `uv.lock` lists `aarch64` wheels for all three.
-- [ ] T002 In the `docker` job of `.github/workflows/ci.yml`, add `load: true` and a tag to the build step, then a step that runs `python -c "import cv2; cv2.ximgproc.thinning"` in the built image. If a system library is missing, add only that library to the `website-run` stage of `build/Dockerfile`. Depends on T001.
-- [ ] T003 [P] Add Font Awesome's `image.svg` to `src/website/templates/icons/`, in the same form as `trash.svg`, and `IMAGE = "image.svg"` to `Icon` in `src/website/content.py`. Extend any list of icons in `tests/unit/test_content.py`.
+- [X] T001 Run `uv add opencv-contrib-python-headless pillow numpy` to update `pyproject.toml` and `uv.lock` (add `--system-certs` if uv reports `UnknownIssuer`). Confirm that `uv lock --check` passes and that `uv.lock` lists `aarch64` wheels for all three.
+- [X] T002 In the `docker` job of `.github/workflows/ci.yml`, add `load: true` and a tag to the build step, then a step that runs `python -c "import cv2; cv2.ximgproc.thinning"` in the built image. If a system library is missing, add only that library to the `website-run` stage of `build/Dockerfile`. Depends on T001.
+- [X] T003 [P] Add Font Awesome's `image.svg` to `src/website/templates/icons/`, in the same form as `trash.svg`, and `IMAGE = "image.svg"` to `Icon` in `src/website/content.py`. Extend any list of icons in `tests/unit/test_content.py`.
 
 ---
 
@@ -56,28 +56,28 @@ the tests first and confirm they fail before implementing.
 
 ### Tests
 
-- [ ] T004 [P] Extend `tests/unit/test_board.py`: `new_stroke()` gives thickness 6; an `Item` accepts thickness 1 and 40; `MAX_ITEMS` is 2,000.
-- [ ] T005 [P] Extend `tests/unit/test_board_store.py`:
+- [X] T004 [P] Extend `tests/unit/test_board.py`: `new_stroke()` gives thickness 6; an `Item` accepts thickness 1 and 40; `MAX_ITEMS` is 2,000.
+- [X] T005 [P] Extend `tests/unit/test_board_store.py`:
   - a database made with the old two-table schema and holding strokes opens with every stroke intact at thickness 6, and opening it again changes nothing
   - thickness survives storing and reading
   - `replace()` leaves exactly the new items in the given order, adds exactly 1 to the version, and does not reuse ids
   - `replace()` with an item that cannot be stored, or with more than 2,000 items, raises and leaves items and version unchanged
   - filling the board to the limit stays quick (use `replace()` instead of 2,000 calls to `add()`)
-- [ ] T006 [P] Create `tests/photo_samples.py`, which generates photos in memory from a fixed seed and returns the picture with a mask of the true marks and the expected palette colour of each word ([research.md R14](research.md#r14-sample-photos)). Draw words in `src/website/static/fonts/rock-salt-latin-400-normal.woff2` with Pillow and warp them slightly.
+- [X] T006 [P] Create `tests/photo_samples.py`, which generates photos in memory from a fixed seed and returns the picture with a mask of the true marks and the expected palette colour of each word ([research.md R14](research.md#r14-sample-photos)). Draw words in `src/website/static/fonts/rock-salt-latin-400-normal.woff2` with Pillow and warp them slightly.
   - Blackboard: dark grey, chalk grain, glare on one side, wiped smears, coloured specks; thin white words and a thick light-blue one.
   - Paper: off-white, texture, stains, soft diagonal shadow, optional ruled lines, optional dark sliver along one edge; uneven ink in black, blue and red.
   - Include "!" or ":" for dots, as the font has only capitals. Provide helpers to encode as JPEG, PNG and WebP, and to set an orientation tag. Keep each under 2 seconds to generate and cache them per test session.
-- [ ] T007 [P] Create `tests/unit/test_photo.py`: JPEG, PNG and WebP are read; each of the eight orientations gives the same upright picture; transparency becomes white; a TIFF, a GIF, text named `.jpg`, a truncated JPEG and an empty file raise the right refusal; a small PNG that declares more than 50 million pixels is refused without being decoded (assert that the loader is not called).
+- [X] T007 [P] Create `tests/unit/test_photo.py`: JPEG, PNG and WebP are read; each of the eight orientations gives the same upright picture; transparency becomes white; a TIFF, a GIF, text named `.jpg`, a truncated JPEG and an empty file raise the right refusal; a small PNG that declares more than 50 million pixels is refused without being decoded (assert that the loader is not called).
 
 ### Implementation
 
-- [ ] T008 In `src/website/blackboard/board.py`, add `PEN_THICKNESS = 6` and `MAX_THICKNESS = 40`, set `MAX_ITEMS = 2000`, and add `thickness: int = PEN_THICKNESS` to `Item` ("Board units, 1–40"). `AddStrokeForm` does not gain a thickness. Depends on T004.
-- [ ] T009 In `src/website/blackboard/store.py`: on opening, in one immediate transaction, add `thickness INTEGER NOT NULL DEFAULT 6` to `stroke` if missing; name columns in every query instead of `SELECT *`; store and read thickness; add `replace(items)`, which deletes everything and inserts the new items through `_change()`, and raises for more than `MAX_ITEMS`. Depends on T005 and T008.
-- [ ] T010 Show thickness without changing how existing drawings look ([research.md R6](research.md#r6-thickness-on-the-page-without-inline-styles)). Depends on T008.
+- [X] T008 In `src/website/blackboard/board.py`, add `PEN_THICKNESS = 6` and `MAX_THICKNESS = 40`, set `MAX_ITEMS = 2000`, and add `thickness: int = PEN_THICKNESS` to `Item` ("Board units, 1–40"). `AddStrokeForm` does not gain a thickness. Depends on T004.
+- [X] T009 In `src/website/blackboard/store.py`: on opening, in one immediate transaction, add `thickness INTEGER NOT NULL DEFAULT 6` to `stroke` if missing; name columns in every query instead of `SELECT *`; store and read thickness; add `replace(items)`, which deletes everything and inserts the new items through `_change()`, and raises for more than `MAX_ITEMS`. Depends on T005 and T008.
+- [X] T010 Show thickness without changing how existing drawings look ([research.md R6](research.md#r6-thickness-on-the-page-without-inline-styles)). Depends on T008.
   - `src/website/templates/blackboard/_items.html`: `stroke-width` on the `<g>` only when it is not 6.
   - `src/website/static/css/site.css`: remove `stroke-width` from the `polyline` rule and the `--pen-width` variable; put `stroke-width: 6` on `.board-layer` and `stroke-width: 40` on `.board .hit`.
   - `tests/e2e/test_blackboard.py`: computed widths are 6 for a hand-drawn item, 13 for one of thickness 13, and 40 for both hit areas; also marked `firefox`.
-- [ ] T011 [P] Create `src/website/blackboard/photo.py`: `read_photo(data: bytes)` returns an RGB array, or raises `PhotoError` with a kind (`TOO_LARGE`, `UNSUPPORTED`, `DAMAGED`). Use Pillow with `formats=("JPEG", "PNG", "WEBP")`; check "50 million" pixels from the header before decoding; use `draft()` for large JPEGs; apply orientation; flatten transparency onto white; scale to fit 2400 × 1800 (twice the board) without stretching. No web imports. Depends on T001 and T007.
+- [X] T011 [P] Create `src/website/blackboard/photo.py`: `read_photo(data: bytes)` returns an RGB array, or raises `PhotoError` with a kind (`TOO_LARGE`, `UNSUPPORTED`, `DAMAGED`). Use Pillow with `formats=("JPEG", "PNG", "WEBP")`; check "50 million" pixels from the header before decoding; use `draft()` for large JPEGs; apply orientation; flatten transparency onto white; scale to fit 2400 × 1800 (twice the board) without stretching. No web imports. Depends on T001 and T007.
 
 **Checkpoint**: Existing tests pass, an old board opens unchanged, and photos can be read.
 

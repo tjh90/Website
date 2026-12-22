@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from typing import Final
 
 import pytest
@@ -113,6 +114,19 @@ def test_viewing_works_without_javascript(
     expect(note).to_have_text("Drawing, erasing and live updates need JavaScript.")
     expect(page.locator(".pen-note")).to_be_hidden()
     context.close()
+
+
+@pytest.mark.firefox
+def test_thickness(editor_page: Page, live_board: BoardStore) -> None:
+    """Lines have their own thickness, and are all equally easy to click (feature 005 FR-013)."""
+    _add(live_board)
+    live_board.add(replace(new_stroke(points="100,300 500,300", colour=""), thickness=13))
+    _open_editor(editor_page)
+    widths = "els => els.map(el => getComputedStyle(el).strokeWidth)"
+    assert _items(editor_page).locator("polyline").evaluate_all(widths) == ["6px", "13px"]
+    assert editor_page.locator(".hit").evaluate_all(widths) == ["40px", "40px"]
+    editor_page.mouse.click(*_at(editor_page, 300, 317))
+    expect(_items(editor_page)).to_have_count(1)
 
 
 # Signing in and the toolbar
